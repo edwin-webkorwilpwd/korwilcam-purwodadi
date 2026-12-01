@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
+﻿import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import { 
   GraduationCap, 
@@ -12,6 +12,7 @@ import {
   ChevronDown,
   Share2,
   Briefcase,
+  Newspaper,
   Home
 } from 'lucide-react';
 import { getDataRequestSlug, getDataRequestPath } from '../lib/dataRequestHelper';
@@ -61,6 +62,42 @@ export const Navbar: React.FC = () => {
   const toggleMobileSection = (section: string) => {
     setMobileOpenSection((prev) => (prev === section ? null : section));
   };
+
+  const isProfileTabActive =
+    activeTab === 'profile' || activeTab === 'nominatif' || activeTab === 'organization' || activeTab === 'purna-tugas';
+  const isNewsTabActive = activeTab === 'news' || activeTab === 'achievements';
+  const isServicesTabActive = activeTab === 'downloads' || activeTab.startsWith('service-');
+  const isContactTabActive = activeTab === 'contact' || activeTab === 'social-media';
+
+  // Gaya tombol menu utama (level atas) pada drawer mobile
+  const mobileTopItemClass = (active: boolean) =>
+    `w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between gap-2 transition-colors duration-200 cursor-pointer border ${
+      active
+        ? 'bg-sky-50 text-sky-700 border-sky-200/80 shadow-2xs'
+        : 'text-slate-700 hover:bg-slate-50 hover:text-sky-700 border-transparent'
+    }`;
+
+  // Gaya tombol submenu pada drawer mobile
+  const mobileSubItemClass = (active: boolean) =>
+    `w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors duration-200 cursor-pointer ${
+      active
+        ? 'bg-sky-50 text-sky-800 font-bold'
+        : 'text-sky-700 hover:text-sky-900 hover:bg-slate-50'
+    }`;
+
+  // Buka otomatis submenu yang sedang aktif saat drawer mobile dibuka
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    if (activeTab === 'profile' || activeTab === 'nominatif' || activeTab === 'organization' || activeTab === 'purna-tugas') {
+      setMobileOpenSection('profile');
+    } else if (activeTab === 'news' || activeTab === 'achievements') {
+      setMobileOpenSection('news');
+    } else if (activeTab === 'downloads' || activeTab.startsWith('service-')) {
+      setMobileOpenSection('services');
+    } else if (activeTab === 'contact' || activeTab === 'social-media') {
+      setMobileOpenSection('contact');
+    }
+  }, [mobileMenuOpen, activeTab]);
 
   // Kunci scroll halaman belakang saat sidebar mobile sedang terbuka
   useEffect(() => {
@@ -967,352 +1004,394 @@ export const Navbar: React.FC = () => {
 
             {/* Scrollable Content */}
             <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
-              {/* Beranda (Pill Button dengan Icon Home) */}
-              {isHomeVisible && (
-                <button
-                  type="button"
-                  onClick={() => handleNavClick('home', '/beranda')}
-                  className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2.5 transition-all cursor-pointer ${
-                    activeTab === 'home'
-                      ? 'bg-sky-50 text-sky-700 font-bold border border-sky-200/80 shadow-2xs'
-                      : 'text-slate-700 hover:bg-slate-50 hover:text-sky-700'
-                  }`}
-                >
-                  <Home className={`w-4 h-4 ${activeTab === 'home' ? 'text-sky-600' : 'text-slate-400'}`} />
-                  <span>Beranda</span>
-                </button>
-              )}
+              {/* ===== MENU MOBILE: 9 MENU UTAMA (SAMAKAN DENGAN DESKTOP) ===== */}
+              <div className="space-y-1">
+                {/* 1. Beranda */}
+                {isHomeVisible && (
+                  <button
+                    type="button"
+                    onClick={() => handleNavClick('home', '/beranda')}
+                    className={mobileTopItemClass(activeTab === 'home')}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Home className={`w-4 h-4 ${activeTab === 'home' ? 'text-sky-600' : 'text-slate-400'}`} />
+                      <span>Beranda</span>
+                    </span>
+                  </button>
+                )}
 
-              {/* 1. PROFIL INSTANSI */}
-              {isProfileVisible && (
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-3 pt-1 pb-1 select-none">
-                    PROFIL INSTANSI
-                  </div>
-                  <div className="space-y-0.5">
-                    {isItemActive(menuVisibility, 'profile.welcome') && (
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('profile', '/profil#sambutan')}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
-                          activeTab === 'profile' && (typeof window !== 'undefined' && window.location.hash !== '#struktur')
-                            ? 'bg-sky-50 text-sky-800 font-bold'
-                            : 'text-sky-700 hover:text-sky-900 hover:bg-slate-50'
+                {/* 2. Profil (accordion) */}
+                {isProfileVisible && (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => toggleMobileSection('profile')}
+                      aria-expanded={mobileOpenSection === 'profile'}
+                      aria-controls="mobile-submenu-profile"
+                      className={mobileTopItemClass(isProfileTabActive || mobileOpenSection === 'profile')}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <ShieldCheck className={`w-4 h-4 ${isProfileTabActive ? 'text-sky-600' : 'text-slate-400'}`} />
+                        <span>Profil</span>
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          mobileOpenSection === 'profile' ? 'rotate-180 text-sky-600' : 'text-slate-400'
                         }`}
-                      >
-                        Sambutan & Visi Misi
-                      </button>
-                    )}
-                    {isItemActive(menuVisibility, 'profile.structure') && (
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('profile', '/profil#struktur')}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
-                          activeTab === 'profile' && (typeof window !== 'undefined' && window.location.hash === '#struktur')
-                            ? 'bg-sky-50 text-sky-800 font-bold'
-                            : 'text-sky-700 hover:text-sky-900 hover:bg-slate-50'
-                        }`}
-                      >
-                        Struktur Organisasi
-                      </button>
-                    )}
-                    {isItemActive(menuVisibility, 'profile.nominative') && (
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('nominatif', '/profil#nominatif')}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
-                          activeTab === 'nominatif'
-                            ? 'bg-sky-50 text-sky-800 font-bold'
-                            : 'text-sky-700 hover:text-sky-900 hover:bg-slate-50'
-                        }`}
-                      >
-                        Nominatif Guru & Tendik
-                      </button>
-                    )}
-                    {isItemActive(menuVisibility, 'profile.organization') && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedOrganizationSlug(null);
-                          handleNavClick('organization', '/profil#organisasi');
-                        }}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
-                          activeTab === 'organization'
-                            ? 'bg-sky-50 text-sky-800 font-bold'
-                            : 'text-sky-700 hover:text-sky-900 hover:bg-slate-50'
-                        }`}
-                      >
-                        Organisasi Mitra & Profesi
-                      </button>
-                    )}
-                    {isItemActive(menuVisibility, 'profile.purna-tugas') && (
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('purna-tugas', '/profil#purna-tugas')}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
-                          activeTab === 'purna-tugas'
-                            ? 'bg-sky-50 text-sky-800 font-bold'
-                            : 'text-sky-700 hover:text-sky-900 hover:bg-slate-50'
-                        }`}
-                      >
-                        Purna Tugas
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
+                      />
+                    </button>
 
-              {/* 2. BERITA */}
-              {isNewsVisible && (
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-3 pt-1 pb-1 select-none">
-                    BERITA
+                    <div
+                      id="mobile-submenu-profile"
+                      aria-hidden={mobileOpenSection !== 'profile'}
+                      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        mobileOpenSection === 'profile' ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <div
+                          className={`ml-4 mt-1 space-y-0.5 border-l-2 border-sky-100 pl-3 pr-1 pb-1 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                            mobileOpenSection === 'profile' ? 'translate-y-0' : '-translate-y-1'
+                          }`}
+                        >
+                          {isItemActive(menuVisibility, 'profile.welcome') && (
+                            <button
+                              type="button"
+                              onClick={() => handleNavClick('profile', '/profil#sambutan')}
+                              className={mobileSubItemClass(activeTab === 'profile' && (typeof window === 'undefined' || window.location.hash !== '#struktur'))}
+                            >
+                              Sambutan & Visi Misi
+                            </button>
+                          )}
+                          {isItemActive(menuVisibility, 'profile.structure') && (
+                            <button
+                              type="button"
+                              onClick={() => handleNavClick('profile', '/profil#struktur')}
+                              className={mobileSubItemClass(activeTab === 'profile' && typeof window !== 'undefined' && window.location.hash === '#struktur')}
+                            >
+                              Struktur Organisasi
+                            </button>
+                          )}
+                          {isItemActive(menuVisibility, 'profile.nominative') && (
+                            <button
+                              type="button"
+                              onClick={() => handleNavClick('nominatif', '/profil#nominatif')}
+                              className={mobileSubItemClass(activeTab === 'nominatif')}
+                            >
+                              Nominatif Guru & Tendik
+                            </button>
+                          )}
+                          {isItemActive(menuVisibility, 'profile.organization') && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedOrganizationSlug(null);
+                                handleNavClick('organization', '/profil#organisasi');
+                              }}
+                              className={mobileSubItemClass(activeTab === 'organization')}
+                            >
+                              Organisasi Mitra & Profesi
+                            </button>
+                          )}
+                          {isItemActive(menuVisibility, 'profile.purna-tugas') && (
+                            <button
+                              type="button"
+                              onClick={() => handleNavClick('purna-tugas', '/profil#purna-tugas')}
+                              className={mobileSubItemClass(activeTab === 'purna-tugas')}
+                            >
+                              Purna Tugas
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                  <div className="space-y-0.5">
-                    {isItemActive(menuVisibility, 'news.latest') && (
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('news', '/berita')}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
-                          activeTab === 'news' && (typeof window === 'undefined' || (!window.location.pathname.includes('/pengumuman') && !window.location.pathname.includes('/agenda') && !window.location.pathname.includes('/prestasi')))
-                            ? 'bg-sky-50 text-sky-800 font-bold'
-                            : 'text-sky-700 hover:text-sky-900 hover:bg-slate-50'
-                        }`}
-                      >
-                        Berita Terkini
-                      </button>
-                    )}
-                    {isItemActive(menuVisibility, 'news.announcements') && (
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('news', '/berita/pengumuman')}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
-                          activeTab === 'news' && typeof window !== 'undefined' && window.location.pathname.includes('/pengumuman')
-                            ? 'bg-sky-50 text-sky-800 font-bold'
-                            : 'text-sky-700 hover:text-sky-900 hover:bg-slate-50'
-                        }`}
-                      >
-                        Pengumuman & Edaran
-                      </button>
-                    )}
-                    {isItemActive(menuVisibility, 'news.agenda') && (
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('news', '/berita/agenda')}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
-                          activeTab === 'news' && typeof window !== 'undefined' && window.location.pathname.includes('/agenda')
-                            ? 'bg-sky-50 text-sky-800 font-bold'
-                            : 'text-sky-700 hover:text-sky-900 hover:bg-slate-50'
-                        }`}
-                      >
-                        Agenda Kegiatan
-                      </button>
-                    )}
-                    {isItemActive(menuVisibility, 'news.achievements') && (
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('achievements', '/berita/prestasi')}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
-                          activeTab === 'achievements'
-                            ? 'bg-sky-50 text-sky-800 font-bold'
-                            : 'text-sky-700 hover:text-sky-900 hover:bg-slate-50'
-                        }`}
-                      >
-                        Prestasi Siswa & Guru
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
+                )}
 
-              {/* 3. LAYANAN TERPADU */}
-              {isServicesVisible && (
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-3 pt-1 pb-1 select-none">
-                    LAYANAN TERPADU
-                  </div>
-                  <div className="space-y-0.5">
-                    {isItemActive(menuVisibility, 'services.requirements') && (
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('service-requirements', '/layanan/persyaratan-pelayanan')}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
-                          activeTab === 'service-requirements'
-                            ? 'bg-sky-50 text-sky-800 font-bold'
-                            : 'text-sky-700 hover:text-sky-900 hover:bg-slate-50'
-                        }`}
-                      >
-                        Persyaratan Pelayanan
-                      </button>
-                    )}
-                    {isItemActive(menuVisibility, 'services.downloads') && (
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('downloads', '/layanan/unduh-berkas')}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
-                          activeTab === 'downloads'
-                            ? 'bg-sky-50 text-sky-800 font-bold'
-                            : 'text-sky-700 hover:text-sky-900 hover:bg-slate-50'
-                        }`}
-                      >
-                        Unduh Berkas & Dokumen
-                      </button>
-                    )}
-                    {isItemActive(menuVisibility, 'services.aula') && (
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('service-aula', '/layanan/peminjaman-aula')}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
-                          activeTab === 'service-aula'
-                            ? 'bg-sky-50 text-sky-800 font-bold'
-                            : 'text-sky-700 hover:text-sky-900 hover:bg-slate-50'
-                        }`}
-                      >
-                        Peminjaman Aula
-                      </button>
-                    )}
-                    {isItemActive(menuVisibility, 'services.cuti') && (
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('service-cuti', '/layanan/surat-cuti')}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
-                          activeTab === 'service-cuti'
-                            ? 'bg-sky-50 text-sky-800 font-bold'
-                            : 'text-sky-700 hover:text-sky-900 hover:bg-slate-50'
-                        }`}
-                      >
-                        Surat Cuti ASN
-                      </button>
-                    )}
-                    {isItemActive(menuVisibility, 'services.survey') && (
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('service-survey', '/layanan/survey-pelayanan')}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
-                          activeTab === 'service-survey'
-                            ? 'bg-sky-50 text-sky-800 font-bold'
-                            : 'text-sky-700 hover:text-sky-900 hover:bg-slate-50'
-                        }`}
-                      >
-                        Survey Pelayanan
-                      </button>
-                    )}
-                    {isItemActive(menuVisibility, 'services.data-request') && (
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('service-permintaan-data', dataRequestPath)}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
-                          activeTab === 'service-permintaan-data'
-                            ? 'bg-sky-50 text-sky-800 font-bold'
-                            : 'text-sky-700 hover:text-sky-900 hover:bg-slate-50'
-                        }`}
-                      >
-                        Permintaan Data
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
+                {/* 3. SOP */}
+                {isSopVisible && (
+                  <button
+                    type="button"
+                    onClick={() => handleNavClick('sop-pelayanan', '/sop-pelayanan')}
+                    className={mobileTopItemClass(activeTab === 'sop-pelayanan')}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <FileCheck className={`w-4 h-4 ${activeTab === 'sop-pelayanan' ? 'text-sky-600' : 'text-slate-400'}`} />
+                      <span>SOP</span>
+                    </span>
+                  </button>
+                )}
 
-              {/* 4. PENDIDIKAN & KEGIATAN */}
-              {(isSopVisible || isSchoolsVisible || isKaryakuVisible || isGalleryVisible) && (
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-3 pt-1 pb-1 select-none">
-                    PENDIDIKAN & KEGIATAN
-                  </div>
-                  <div className="space-y-0.5">
-                    {isSopVisible && (
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('sop-pelayanan', '/sop-pelayanan')}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
-                          activeTab === 'sop-pelayanan'
-                            ? 'bg-sky-50 text-sky-800 font-bold'
-                            : 'text-sky-700 hover:text-sky-900 hover:bg-slate-50'
-                        }`}
-                      >
-                        SOP Pelayanan
-                      </button>
-                    )}
-                    {isSchoolsVisible && (
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('schools', '/sekolah')}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
-                          activeTab === 'schools'
-                            ? 'bg-sky-50 text-sky-800 font-bold'
-                            : 'text-sky-700 hover:text-sky-900 hover:bg-slate-50'
-                        }`}
-                      >
-                        Data Sekolah
-                      </button>
-                    )}
-                    {isKaryakuVisible && (
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('karyaku', '/karyaku')}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
-                          activeTab === 'karyaku'
-                            ? 'bg-sky-50 text-sky-800 font-bold'
-                            : 'text-sky-700 hover:text-sky-900 hover:bg-slate-50'
-                        }`}
-                      >
-                        Karyaku
-                      </button>
-                    )}
-                    {isGalleryVisible && (
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('gallery', '/galeri')}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
-                          activeTab === 'gallery'
-                            ? 'bg-sky-50 text-sky-800 font-bold'
-                            : 'text-sky-700 hover:text-sky-900 hover:bg-slate-50'
-                        }`}
-                      >
-                        Galeri Kegiatan
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
+                {/* 4. Sekolah */}
+                {isSchoolsVisible && (
+                  <button
+                    type="button"
+                    onClick={() => handleNavClick('schools', '/sekolah')}
+                    className={mobileTopItemClass(activeTab === 'schools')}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <GraduationCap className={`w-4 h-4 ${activeTab === 'schools' ? 'text-sky-600' : 'text-slate-400'}`} />
+                      <span>Sekolah</span>
+                    </span>
+                  </button>
+                )}
 
-              {/* 5. KONTAK & MEDIA */}
-              {isContactVisible && (
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-3 pt-1 pb-1 select-none">
-                    KONTAK & MEDIA
-                  </div>
-                  <div className="space-y-0.5">
-                    {isItemActive(menuVisibility, 'contact.office') && (
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('contact', '/kontak')}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
-                          activeTab === 'contact'
-                            ? 'bg-sky-50 text-sky-800 font-bold'
-                            : 'text-sky-700 hover:text-sky-900 hover:bg-slate-50'
+                {/* 5. Karyaku */}
+                {isKaryakuVisible && (
+                  <button
+                    type="button"
+                    onClick={() => handleNavClick('karyaku', '/karyaku')}
+                    className={mobileTopItemClass(activeTab === 'karyaku')}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <BookOpen className={`w-4 h-4 ${activeTab === 'karyaku' ? 'text-sky-600' : 'text-slate-400'}`} />
+                      <span>Karyaku</span>
+                    </span>
+                  </button>
+                )}
+
+                {/* 6. Berita (accordion) */}
+                {isNewsVisible && (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => toggleMobileSection('news')}
+                      aria-expanded={mobileOpenSection === 'news'}
+                      aria-controls="mobile-submenu-news"
+                      className={mobileTopItemClass(isNewsTabActive || mobileOpenSection === 'news')}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Newspaper className={`w-4 h-4 ${isNewsTabActive ? 'text-sky-600' : 'text-slate-400'}`} />
+                        <span>Berita</span>
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          mobileOpenSection === 'news' ? 'rotate-180 text-sky-600' : 'text-slate-400'
                         }`}
-                      >
-                        Kontak & Pengaduan
-                      </button>
-                    )}
-                    {isItemActive(menuVisibility, 'contact.social') && (
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('social-media', '/media-sosial')}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
-                          activeTab === 'social-media'
-                            ? 'bg-sky-50 text-sky-800 font-bold'
-                            : 'text-sky-700 hover:text-sky-900 hover:bg-slate-50'
-                        }`}
-                      >
-                        Media Sosial Resmi
-                      </button>
-                    )}
+                      />
+                    </button>
+
+                    <div
+                      id="mobile-submenu-news"
+                      aria-hidden={mobileOpenSection !== 'news'}
+                      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        mobileOpenSection === 'news' ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <div
+                          className={`ml-4 mt-1 space-y-0.5 border-l-2 border-sky-100 pl-3 pr-1 pb-1 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                            mobileOpenSection === 'news' ? 'translate-y-0' : '-translate-y-1'
+                          }`}
+                        >
+                          {isItemActive(menuVisibility, 'news.latest') && (
+                            <button
+                              type="button"
+                              onClick={() => handleNavClick('news', '/berita')}
+                              className={mobileSubItemClass(activeTab === 'news' && (typeof window === 'undefined' || (!window.location.pathname.includes('/pengumuman') && !window.location.pathname.includes('/agenda') && !window.location.pathname.includes('/prestasi'))))}
+                            >
+                              Berita Terkini
+                            </button>
+                          )}
+                          {isItemActive(menuVisibility, 'news.announcements') && (
+                            <button
+                              type="button"
+                              onClick={() => handleNavClick('news', '/berita/pengumuman')}
+                              className={mobileSubItemClass(activeTab === 'news' && typeof window !== 'undefined' && window.location.pathname.includes('/pengumuman'))}
+                            >
+                              Pengumuman & Edaran
+                            </button>
+                          )}
+                          {isItemActive(menuVisibility, 'news.agenda') && (
+                            <button
+                              type="button"
+                              onClick={() => handleNavClick('news', '/berita/agenda')}
+                              className={mobileSubItemClass(activeTab === 'news' && typeof window !== 'undefined' && window.location.pathname.includes('/agenda'))}
+                            >
+                              Agenda Kegiatan
+                            </button>
+                          )}
+                          {isItemActive(menuVisibility, 'news.achievements') && (
+                            <button
+                              type="button"
+                              onClick={() => handleNavClick('achievements', '/berita/prestasi')}
+                              className={mobileSubItemClass(activeTab === 'achievements')}
+                            >
+                              Prestasi Siswa & Guru
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+
+                {/* 7. Layanan (accordion) */}
+                {isServicesVisible && (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => toggleMobileSection('services')}
+                      aria-expanded={mobileOpenSection === 'services'}
+                      aria-controls="mobile-submenu-services"
+                      className={mobileTopItemClass(isServicesTabActive || mobileOpenSection === 'services')}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Briefcase className={`w-4 h-4 ${isServicesTabActive ? 'text-sky-600' : 'text-slate-400'}`} />
+                        <span>Layanan</span>
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          mobileOpenSection === 'services' ? 'rotate-180 text-sky-600' : 'text-slate-400'
+                        }`}
+                      />
+                    </button>
+
+                    <div
+                      id="mobile-submenu-services"
+                      aria-hidden={mobileOpenSection !== 'services'}
+                      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        mobileOpenSection === 'services' ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <div
+                          className={`ml-4 mt-1 space-y-0.5 border-l-2 border-sky-100 pl-3 pr-1 pb-1 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                            mobileOpenSection === 'services' ? 'translate-y-0' : '-translate-y-1'
+                          }`}
+                        >
+                          {isItemActive(menuVisibility, 'services.requirements') && (
+                            <button
+                              type="button"
+                              onClick={() => handleNavClick('service-requirements', '/layanan/persyaratan-pelayanan')}
+                              className={mobileSubItemClass(activeTab === 'service-requirements')}
+                            >
+                              Persyaratan Pelayanan
+                            </button>
+                          )}
+                          {isItemActive(menuVisibility, 'services.downloads') && (
+                            <button
+                              type="button"
+                              onClick={() => handleNavClick('downloads', '/layanan/unduh-berkas')}
+                              className={mobileSubItemClass(activeTab === 'downloads')}
+                            >
+                              Unduh Berkas & Dokumen
+                            </button>
+                          )}
+                          {isItemActive(menuVisibility, 'services.aula') && (
+                            <button
+                              type="button"
+                              onClick={() => handleNavClick('service-aula', '/layanan/peminjaman-aula')}
+                              className={mobileSubItemClass(activeTab === 'service-aula')}
+                            >
+                              Peminjaman Aula
+                            </button>
+                          )}
+                          {isItemActive(menuVisibility, 'services.cuti') && (
+                            <button
+                              type="button"
+                              onClick={() => handleNavClick('service-cuti', '/layanan/surat-cuti')}
+                              className={mobileSubItemClass(activeTab === 'service-cuti')}
+                            >
+                              Surat Cuti ASN
+                            </button>
+                          )}
+                          {isItemActive(menuVisibility, 'services.survey') && (
+                            <button
+                              type="button"
+                              onClick={() => handleNavClick('service-survey', '/layanan/survey-pelayanan')}
+                              className={mobileSubItemClass(activeTab === 'service-survey')}
+                            >
+                              Survey Pelayanan
+                            </button>
+                          )}
+                          {isItemActive(menuVisibility, 'services.data-request') && (
+                            <button
+                              type="button"
+                              onClick={() => handleNavClick('service-permintaan-data', dataRequestPath)}
+                              className={mobileSubItemClass(activeTab === 'service-permintaan-data')}
+                            >
+                              Permintaan Data
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* 8. Galeri */}
+                {isGalleryVisible && (
+                  <button
+                    type="button"
+                    onClick={() => handleNavClick('gallery', '/galeri')}
+                    className={mobileTopItemClass(activeTab === 'gallery')}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <ImageIcon className={`w-4 h-4 ${activeTab === 'gallery' ? 'text-sky-600' : 'text-slate-400'}`} />
+                      <span>Galeri</span>
+                    </span>
+                  </button>
+                )}
+
+                {/* 9. Kontak (accordion) */}
+                {isContactVisible && (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => toggleMobileSection('contact')}
+                      aria-expanded={mobileOpenSection === 'contact'}
+                      aria-controls="mobile-submenu-contact"
+                      className={mobileTopItemClass(isContactTabActive || mobileOpenSection === 'contact')}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Phone className={`w-4 h-4 ${isContactTabActive ? 'text-sky-600' : 'text-slate-400'}`} />
+                        <span>Kontak</span>
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          mobileOpenSection === 'contact' ? 'rotate-180 text-sky-600' : 'text-slate-400'
+                        }`}
+                      />
+                    </button>
+
+                    <div
+                      id="mobile-submenu-contact"
+                      aria-hidden={mobileOpenSection !== 'contact'}
+                      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        mobileOpenSection === 'contact' ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <div
+                          className={`ml-4 mt-1 space-y-0.5 border-l-2 border-sky-100 pl-3 pr-1 pb-1 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                            mobileOpenSection === 'contact' ? 'translate-y-0' : '-translate-y-1'
+                          }`}
+                        >
+                          {isItemActive(menuVisibility, 'contact.office') && (
+                            <button
+                              type="button"
+                              onClick={() => handleNavClick('contact', '/kontak')}
+                              className={mobileSubItemClass(activeTab === 'contact')}
+                            >
+                              Kontak & Pengaduan
+                            </button>
+                          )}
+                          {isItemActive(menuVisibility, 'contact.social') && (
+                            <button
+                              type="button"
+                              onClick={() => handleNavClick('social-media', '/media-sosial')}
+                              className={mobileSubItemClass(activeTab === 'social-media')}
+                            >
+                              Media Sosial Resmi
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
