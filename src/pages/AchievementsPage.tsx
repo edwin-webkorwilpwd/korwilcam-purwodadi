@@ -535,27 +535,7 @@ export const AchievementsPage: React.FC = () => {
               </div>
 
               {/* Filter Pills & Selects */}
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-2 border-t border-slate-100">
-                {/* Category Filter Pills */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider mr-1">
-                    Kategori:
-                  </span>
-                  {(['ALL', 'Siswa', 'Guru'] as const).map((cat) => (
-                    <button
-                      key={cat}
-                      onClick={() => setSelectedCategory(cat)}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all shadow-2xs ${
-                        selectedCategory === cat
-                          ? 'bg-blue-600 text-white shadow-blue-500/20 ring-2 ring-blue-600/20'
-                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                      }`}
-                    >
-                      {cat === 'ALL' ? 'Semua Kategori' : cat === 'Siswa' ? 'Prestasi Siswa' : 'Guru & Tendik'}
-                    </button>
-                  ))}
-                </div>
-
+              <div className="flex flex-col lg:flex-row lg:items-center justify-end gap-4 pt-2 border-t border-slate-100">
                 {/* Dropdowns: Level, Field, Year */}
                 <div className="flex flex-wrap items-center gap-2.5">
                   {/* Tingkat Dropdown */}
