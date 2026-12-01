@@ -522,3 +522,39 @@ video.clean-media-player::-webkit-media-controls-start-playback-button {
 
 
 
+
+/* ==== Modern page loader (PageLoader) ==== */
+@keyframes korwil-loader-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes korwil-loader-float {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2px) scale(1.04); }
+}
+
+@keyframes korwil-loader-glow {
+  0%, 100% { opacity: 0.35; transform: scale(0.9); }
+  50% { opacity: 0.75; transform: scale(1.12); }
+}
+
+@keyframes korwil-loader-shimmer {
+  0% { background-position: 200% 50%; }
+  100% { background-position: -200% 50%; }
+}
+
+.korwil-loader-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, rgba(36, 103, 234, 0) 0deg, rgba(56, 168, 248, 0.25) 90deg, #2467ea 300deg, #38a8f8 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  animation: korwil-loader-spin 1.2s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .korwil-loader-ring { animation-duration: 3s; }
+}
+

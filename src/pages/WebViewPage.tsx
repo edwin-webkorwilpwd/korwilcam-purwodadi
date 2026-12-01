@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { parseKaryakuPath } from '../lib/karyakuHelper';
+import { PageLoader } from '../components/PageLoader';
 
 interface WebViewPageProps {
   title: string;
@@ -240,11 +241,8 @@ export const WebViewPage: React.FC<WebViewPageProps> = ({
     <div className="w-full h-full flex-1 relative overflow-hidden bg-white flex flex-col">
       {/* Loading Indicator */}
       {isLoading && (
-        <div className="absolute inset-0 z-10 bg-white flex flex-col items-center justify-center gap-3 text-slate-800">
-          <div className="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
-          <p className="text-xs sm:text-sm text-slate-700 font-semibold">
-            Memuat {title}...
-          </p>
+        <div className="absolute inset-0 z-10 bg-white flex items-center justify-center px-4">
+          <PageLoader message={`Memuat ${title}`} />
         </div>
       )}
 
