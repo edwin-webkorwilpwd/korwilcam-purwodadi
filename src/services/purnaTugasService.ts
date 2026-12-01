@@ -652,3 +652,111 @@ export async function fetchPurnaTugasFromSheet(): Promise<PurnaTugasPegawai[]> {
     return getLocalPurnaTugasCache();
   }
 }
+
+// ==========================================
+// LOGIKA JADWAL TAMPIL PURNA TUGAS
+// ==========================================
+// Aturan bisnis:
+// - Pegawai ditampilkan mulai tanggal 28 pada bulan sebelum bulan purna tugasnya.
+//   Contoh: purna 01-01-2027 -> mulai tampil 28 Desember 2026.
+// - Setelah tanggal tersebut terlewati, kartu tetap tampil (arsip permanen).
+// - Sebelum tanggal 28 tersebut, pegawai belum ditampilkan sama sekali.
+
+/**
+ * Mengubah nilai kolom Y (Batas Usia Pensiun) menjadi objek Date.
+ * Mendukung format DD-MM-YYYY, DD/MM/YYYY, YYYY-MM-DD, dan serial tanggal Excel.
+ * Mengembalikan null jika nilai tidak dapat dibaca sebagai tanggal.
+ */
+export function parsePurnaDate(value?: string | null): Date | null {
+  if (!value) return null;
+
+  const raw = String(value).trim();
+  if (!raw || raw === '-' || raw === '#') return null;
+
+  // Serial tanggal Excel (contoh: 46388)
+  if (/^\d{4,6}$/.test(raw)) {
+    const serial = Number(raw);
+    if (serial > 20000 && serial < 80000) {
+      const excelEpoch = Date.UTC(1899, 11, 30);
+      const d = new Date(excelEpoch + serial * 86400000);
+      return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    }
+  }
+
+  // Buang komponen jam jika ada (contoh: "01-01-2027 00:00:00")
+  const dateOnly = raw.split(/[ T]/)[0];
+
+  let day: number;
+  let month: number;
+  let year: number;
+
+  const dayFirstMatch = dateOnly.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
+  if (dayFirstMatch) {
+    day = Number(dayFirstMatch[1]);
+    month = Number(dayFirstMatch[2]);
+    year = Number(dayFirstMatch[3]);
+
+    // Jika angka pertama > 12, jelas format hari-bulan (DD-MM-YYYY).
+    // Jika angka kedua > 12, berarti format bulan-hari (MM-DD-YYYY).
+    if (month > 12 && day <= 12) {
+      const temp = day;
+      day = month;
+      month = temp;
+    }
+  } else {
+    const isoMatch = dateOnly.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+    if (!isoMatch) return null;
+    year = Number(isoMatch[1]);
+    month = Number(isoMatch[2]);
+    day = Number(isoMatch[3]);
+  }
+
+  if (
+    !Number.isFinite(day) ||
+    !Number.isFinite(month) ||
+    !Number.isFinite(year) ||
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31
+  ) {
+    return null;
+  }
+
+  const parsed = new Date(year, month - 1, day);
+  // Validasi agar tanggal tidak valid (mis. 31-02) tidak ikut tampil
+  if (
+    parsed.getFullYear() !== year ||
+    parsed.getMonth() !== month - 1 ||
+    parsed.getDate() !== day
+  ) {
+    return null;
+  }
+
+  return parsed;
+}
+
+/**
+ * Tanggal 28 pada bulan sebelum tanggal purna tugas.
+ * Contoh: purna 01-01-2027 -> 28-12-2026.
+ */
+export function getPurnaRevealDate(purnaDate: Date): Date {
+  return new Date(purnaDate.getFullYear(), purnaDate.getMonth() - 1, 28);
+}
+
+/**
+ * Menentukan apakah pegawai sudah boleh ditampilkan pada daftar purna tugas.
+ * Pegawai tampil sejak tanggal 28 bulan sebelumnya dan tetap tampil sesudahnya.
+ */
+export function isPurnaTugasRevealed(
+  batasUsiaPensiun?: string | null,
+  now: Date = new Date()
+): boolean {
+  const purnaDate = parsePurnaDate(batasUsiaPensiun);
+  if (!purnaDate) return false;
+
+  const revealDate = getPurnaRevealDate(purnaDate);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  return today.getTime() >= revealDate.getTime();
+}
