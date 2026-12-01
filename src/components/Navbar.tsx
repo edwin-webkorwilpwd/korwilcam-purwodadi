@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import { 
   GraduationCap, 
@@ -89,6 +89,100 @@ export const Navbar: React.FC = () => {
   // Ref tracking if the dropdown was opened via deliberate touch tap (so mouseleave won't close it)
   const isTouchOpenRef = useRef<boolean>(false);
   const lastToggleTimeRef = useRef<number>(0);
+
+  // ==== Animasi aksen biru (pill) yang bergeser mengikuti menu aktif ====
+  const desktopNavRef = useRef<HTMLElement | null>(null);
+  const navItemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [navIndicator, setNavIndicator] = useState({
+    left: 0,
+    top: 0,
+    width: 0,
+    height: 0,
+    visible: false,
+  });
+  const [navIndicatorReady, setNavIndicatorReady] = useState(false);
+  const navFirstMeasureRef = useRef(true);
+
+  // Menentukan item menu level atas yang sedang aktif (termasuk saat dropdown terbuka)
+  const activeNavKey = (() => {
+    if (
+      profileDropdownOpen ||
+      activeTab === 'profile' ||
+      activeTab === 'nominatif' ||
+      activeTab === 'organization' ||
+      activeTab === 'purna-tugas'
+    ) return 'profile';
+    if (newsDropdownOpen || activeTab === 'news' || activeTab === 'achievements') return 'news';
+    if (servicesDropdownOpen || activeTab === 'downloads' || activeTab.startsWith('service-')) return 'services';
+    if (contactDropdownOpen || activeTab === 'contact' || activeTab === 'social-media') return 'contact';
+    if (activeTab === 'home') return 'home';
+    if (activeTab === 'sop-pelayanan') return 'sop';
+    if (activeTab === 'schools') return 'schools';
+    if (activeTab === 'karyaku') return 'karyaku';
+    if (activeTab === 'gallery') return 'gallery';
+    return null;
+  })();
+
+  const measureNavIndicator = useCallback(() => {
+    const nav = desktopNavRef.current;
+    const activeEl = activeNavKey ? navItemRefs.current[activeNavKey] : null;
+
+    if (!nav || !activeEl) {
+      setNavIndicator((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+
+    const navRect = nav.getBoundingClientRect();
+    const elRect = activeEl.getBoundingClientRect();
+
+    setNavIndicator({
+      left: elRect.left - navRect.left,
+      top: elRect.top - navRect.top,
+      width: elRect.width,
+      height: elRect.height,
+      visible: elRect.width > 0,
+    });
+
+    // Aktifkan transisi setelah pengukuran pertama selesai agar tidak ada animasi awal
+    if (navFirstMeasureRef.current) {
+      navFirstMeasureRef.current = false;
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => setNavIndicatorReady(true));
+      });
+    }
+  }, [activeNavKey]);
+
+  useLayoutEffect(() => {
+    measureNavIndicator();
+
+    const handleResize = () => measureNavIndicator();
+    window.addEventListener('resize', handleResize);
+
+    let cancelled = false;
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready
+        .then(() => {
+          if (!cancelled) measureNavIndicator();
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [
+    measureNavIndicator,
+    isHomeVisible,
+    isProfileVisible,
+    isSopVisible,
+    isSchoolsVisible,
+    isKaryakuVisible,
+    isNewsVisible,
+    isServicesVisible,
+    isGalleryVisible,
+    isContactVisible,
+  ]);
 
   const clearAllTimeouts = () => {
     if (servicesTimeoutRef.current) {
@@ -341,14 +435,33 @@ export const Navbar: React.FC = () => {
             </div>
 
             {/* Desktop Navigation Links */}
-            <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1.5 font-semibold text-[14px] xl:text-[15.5px] text-slate-700 shrink-0">
+            <nav
+              ref={desktopNavRef}
+              className="relative hidden lg:flex items-center gap-0.5 xl:gap-1.5 font-semibold text-[14px] xl:text-[15.5px] text-slate-700 shrink-0"
+            >
+              {/* Aksen biru yang bergeser halus mengikuti menu aktif */}
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute left-0 top-0 z-0 rounded-full bg-gradient-to-r from-[#1b56ce] to-[#2467ea] shadow-md shadow-blue-600/25 ${
+                  navIndicatorReady
+                    ? 'transition-[transform,width,height,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
+                    : ''
+                } ${navIndicator.visible ? 'opacity-100' : 'opacity-0'}`}
+                style={{
+                  transform: `translate3d(${navIndicator.left}px, ${navIndicator.top}px, 0)`,
+                  width: navIndicator.width,
+                  height: navIndicator.height,
+                }}
+              />
+
               {isHomeVisible && (
                 <button
+                  ref={(el) => { navItemRefs.current.home = el; }}
                   onClick={() => handleNavClick('home', '/beranda')}
                   onMouseEnter={handleDirectHover}
-                  className={`px-2.5 xl:px-3.5 py-1 rounded-full transition-all whitespace-nowrap cursor-pointer ${
+                  className={`relative z-10 px-2.5 xl:px-3.5 py-1 rounded-full transition-[color,background-color] duration-200 whitespace-nowrap cursor-pointer ${
                     activeTab === 'home' 
-                      ? 'bg-gradient-to-r from-[#1b56ce] to-[#2467ea] text-white font-bold shadow-md shadow-blue-600/25' 
+                      ? 'text-white font-bold delay-150' 
                       : 'text-slate-700 hover:text-[#1b56ce] hover:bg-blue-50/80'
                   }`}
                 >
@@ -364,14 +477,15 @@ export const Navbar: React.FC = () => {
                   onMouseLeave={handleProfileLeave}
                 >
                   <button
+                    ref={(el) => { navItemRefs.current.profile = el; }}
                     type="button"
                     onClick={(e) => toggleDropdown('profile', e)}
                     onTouchEnd={(e) => toggleDropdown('profile', e)}
                     aria-expanded={profileDropdownOpen}
                     aria-haspopup="true"
-                    className={`flex items-center gap-1 px-2.5 xl:px-3.5 py-1 rounded-full transition-all whitespace-nowrap cursor-pointer ${
+                    className={`relative z-10 flex items-center gap-1 px-2.5 xl:px-3.5 py-1 rounded-full transition-[color,background-color] duration-200 whitespace-nowrap cursor-pointer ${
                       profileDropdownOpen || activeTab === 'profile' || activeTab === 'nominatif' || activeTab === 'organization' || activeTab === 'purna-tugas'
-                        ? 'bg-gradient-to-r from-[#1b56ce] to-[#2467ea] text-white font-bold shadow-md shadow-blue-600/25' 
+                        ? 'text-white font-bold delay-150' 
                         : 'text-slate-700 hover:text-[#1b56ce] hover:bg-blue-50/80'
                     }`}
                   >
@@ -464,11 +578,12 @@ export const Navbar: React.FC = () => {
 
               {isSopVisible && (
                 <button
+                  ref={(el) => { navItemRefs.current.sop = el; }}
                   onClick={() => handleNavClick('sop-pelayanan', '/sop-pelayanan')}
                   onMouseEnter={handleDirectHover}
-                  className={`px-2.5 xl:px-3.5 py-1 rounded-full transition-all whitespace-nowrap cursor-pointer ${
+                  className={`relative z-10 px-2.5 xl:px-3.5 py-1 rounded-full transition-[color,background-color] duration-200 whitespace-nowrap cursor-pointer ${
                     activeTab === 'sop-pelayanan' 
-                      ? 'bg-gradient-to-r from-[#1b56ce] to-[#2467ea] text-white font-bold shadow-md shadow-blue-600/25' 
+                      ? 'text-white font-bold delay-150' 
                       : 'text-slate-700 hover:text-[#1b56ce] hover:bg-blue-50/80'
                   }`}
                 >
@@ -478,11 +593,12 @@ export const Navbar: React.FC = () => {
 
               {isSchoolsVisible && (
                 <button
+                  ref={(el) => { navItemRefs.current.schools = el; }}
                   onClick={() => handleNavClick('schools', '/sekolah')}
                   onMouseEnter={handleDirectHover}
-                  className={`px-2.5 xl:px-3.5 py-1 rounded-full transition-all relative whitespace-nowrap cursor-pointer ${
+                  className={`relative z-10 px-2.5 xl:px-3.5 py-1 rounded-full transition-[color,background-color] duration-200 whitespace-nowrap cursor-pointer ${
                     activeTab === 'schools' 
-                      ? 'bg-gradient-to-r from-[#1b56ce] to-[#2467ea] text-white font-bold shadow-md shadow-blue-600/25' 
+                      ? 'text-white font-bold delay-150' 
                       : 'text-slate-700 hover:text-[#1b56ce] hover:bg-blue-50/80'
                   }`}
                 >
@@ -492,11 +608,12 @@ export const Navbar: React.FC = () => {
 
               {isKaryakuVisible && (
                 <button
+                  ref={(el) => { navItemRefs.current.karyaku = el; }}
                   onClick={() => handleNavClick('karyaku', '/karyaku')}
                   onMouseEnter={handleDirectHover}
-                  className={`px-2.5 xl:px-3.5 py-1 rounded-full transition-all relative whitespace-nowrap cursor-pointer ${
+                  className={`relative z-10 px-2.5 xl:px-3.5 py-1 rounded-full transition-[color,background-color] duration-200 whitespace-nowrap cursor-pointer ${
                     activeTab === 'karyaku' 
-                      ? 'bg-gradient-to-r from-[#1b56ce] to-[#2467ea] text-white font-bold shadow-md shadow-blue-600/25' 
+                      ? 'text-white font-bold delay-150' 
                       : 'text-slate-700 hover:text-[#1b56ce] hover:bg-blue-50/80'
                   }`}
                 >
@@ -512,14 +629,15 @@ export const Navbar: React.FC = () => {
                   onMouseLeave={handleNewsLeave}
                 >
                   <button
+                    ref={(el) => { navItemRefs.current.news = el; }}
                     type="button"
                     onClick={(e) => toggleDropdown('news', e)}
                     onTouchEnd={(e) => toggleDropdown('news', e)}
                     aria-expanded={newsDropdownOpen}
                     aria-haspopup="true"
-                    className={`flex items-center gap-1 px-2.5 xl:px-3.5 py-1 rounded-full transition-all whitespace-nowrap cursor-pointer ${
+                    className={`relative z-10 flex items-center gap-1 px-2.5 xl:px-3.5 py-1 rounded-full transition-[color,background-color] duration-200 whitespace-nowrap cursor-pointer ${
                       newsDropdownOpen || activeTab === 'news' || activeTab === 'achievements'
-                        ? 'bg-gradient-to-r from-[#1b56ce] to-[#2467ea] text-white font-bold shadow-md shadow-blue-600/25' 
+                        ? 'text-white font-bold delay-150' 
                         : 'text-slate-700 hover:text-[#1b56ce] hover:bg-blue-50/80'
                     }`}
                   >
@@ -602,14 +720,15 @@ export const Navbar: React.FC = () => {
                   onMouseLeave={handleServicesLeave}
                 >
                   <button
+                    ref={(el) => { navItemRefs.current.services = el; }}
                     type="button"
                     onClick={(e) => toggleDropdown('services', e)}
                     onTouchEnd={(e) => toggleDropdown('services', e)}
                     aria-expanded={servicesDropdownOpen}
                     aria-haspopup="true"
-                    className={`flex items-center gap-1 px-2.5 xl:px-3.5 py-1 rounded-full transition-all whitespace-nowrap cursor-pointer ${
+                    className={`relative z-10 flex items-center gap-1 px-2.5 xl:px-3.5 py-1 rounded-full transition-[color,background-color] duration-200 whitespace-nowrap cursor-pointer ${
                       servicesDropdownOpen || activeTab === 'downloads' || activeTab.startsWith('service-')
-                        ? 'bg-gradient-to-r from-[#1b56ce] to-[#2467ea] text-white font-bold shadow-md shadow-blue-600/25' 
+                        ? 'text-white font-bold delay-150' 
                         : 'text-slate-700 hover:text-[#1b56ce] hover:bg-blue-50/80'
                     }`}
                   >
@@ -724,11 +843,12 @@ export const Navbar: React.FC = () => {
 
               {isGalleryVisible && (
                 <button
+                  ref={(el) => { navItemRefs.current.gallery = el; }}
                   onClick={() => handleNavClick('gallery', '/galeri')}
                   onMouseEnter={handleDirectHover}
-                  className={`px-2.5 xl:px-3.5 py-1 rounded-full transition-all whitespace-nowrap cursor-pointer ${
+                  className={`relative z-10 px-2.5 xl:px-3.5 py-1 rounded-full transition-[color,background-color] duration-200 whitespace-nowrap cursor-pointer ${
                     activeTab === 'gallery' 
-                      ? 'bg-gradient-to-r from-[#1b56ce] to-[#2467ea] text-white font-bold shadow-md shadow-blue-600/25' 
+                      ? 'text-white font-bold delay-150' 
                       : 'text-slate-700 hover:text-[#1b56ce] hover:bg-blue-50/80'
                   }`}
                 >
@@ -744,14 +864,15 @@ export const Navbar: React.FC = () => {
                   onMouseLeave={handleContactLeave}
                 >
                   <button
+                    ref={(el) => { navItemRefs.current.contact = el; }}
                     type="button"
                     onClick={(e) => toggleDropdown('contact', e)}
                     onTouchEnd={(e) => toggleDropdown('contact', e)}
                     aria-expanded={contactDropdownOpen}
                     aria-haspopup="true"
-                    className={`flex items-center gap-1 px-2.5 xl:px-3.5 py-1 rounded-full transition-all whitespace-nowrap cursor-pointer ${
+                    className={`relative z-10 flex items-center gap-1 px-2.5 xl:px-3.5 py-1 rounded-full transition-[color,background-color] duration-200 whitespace-nowrap cursor-pointer ${
                       contactDropdownOpen || activeTab === 'contact' || activeTab === 'social-media'
-                        ? 'bg-gradient-to-r from-[#1b56ce] to-[#2467ea] text-white font-bold shadow-md shadow-blue-600/25' 
+                        ? 'text-white font-bold delay-150' 
                         : 'text-slate-700 hover:text-[#1b56ce] hover:bg-blue-50/80'
                     }`}
                   >
