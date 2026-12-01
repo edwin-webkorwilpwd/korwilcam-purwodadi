@@ -727,9 +727,6 @@ export const PurnaTugasPage: React.FC = () => {
           <div className="bg-white rounded-2xl p-10 sm:p-12 border border-slate-200 text-center max-w-lg mx-auto space-y-3">
             <Calendar className="w-12 h-12 text-slate-300 mx-auto" />
             <h3 className="font-bold text-slate-800 text-base">Belum Ada Pegawai Yang Akan Purna</h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Daftar pegawai purna tugas akan ditampilkan mulai tanggal 28 pada bulan sebelum tanggal purna tugas.
-            </p>
           </div>
         ) : (
           <div className="bg-white rounded-2xl p-12 border border-slate-200 text-center max-w-md mx-auto space-y-3">
