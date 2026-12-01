@@ -31,6 +31,7 @@ import { PurnaTugasPegawai } from '../types';
 import { 
   fetchPurnaTugasFromSheet, 
   getLocalPurnaTugasCache,
+  isPurnaTugasRevealed,
   PURNA_TUGAS_SPREADSHEET_URL 
 } from '../services/purnaTugasService';
 
@@ -89,19 +90,24 @@ export const PurnaTugasPage: React.FC = () => {
     }
   }, [currentPegawai]);
 
-  // Opsi filter golongan unik
+  // Pegawai yang sudah masuk jadwal tampil (mulai tanggal 28 bulan sebelumnya)
+  const visiblePegawai = useMemo(() => {
+    return pegawaiList.filter((p) => isPurnaTugasRevealed(p.batasUsiaPensiun));
+  }, [pegawaiList]);
+
+  // Opsi filter golongan unik (hanya dari pegawai yang sudah tampil)
   const uniqueGolongan = useMemo(() => {
     const set = new Set<string>();
-    pegawaiList.forEach((p) => {
+    visiblePegawai.forEach((p) => {
       if (p.golongan && p.golongan !== '-') set.add(p.golongan.trim());
     });
     return Array.from(set).sort();
-  }, [pegawaiList]);
+  }, [visiblePegawai]);
 
   // Filter daftar kartu
   const filteredPegawai = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return pegawaiList.filter((p) => {
+    return visiblePegawai.filter((p) => {
       const matchSearch =
         !q ||
         p.nama.toLowerCase().includes(q) ||
@@ -115,7 +121,7 @@ export const PurnaTugasPage: React.FC = () => {
 
       return matchSearch && matchGol;
     });
-  }, [pegawaiList, searchQuery, selectedGolongan]);
+  }, [visiblePegawai, searchQuery, selectedGolongan]);
 
   // Reset ke halaman 1 saat pencarian atau filter golongan berubah
   useEffect(() => {
@@ -453,6 +459,7 @@ export const PurnaTugasPage: React.FC = () => {
       <section className="flex-1 w-full px-4 sm:px-8 lg:px-12 xl:px-16 py-6 sm:py-8 space-y-6 -mt-6 sm:-mt-8 relative z-20">
         
         {/* Toolbar: Search, Filter, Sync Status */}
+        {!isLoading && visiblePegawai.length > 0 && (
         <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-3.5 w-full">
           <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
             
@@ -543,6 +550,7 @@ export const PurnaTugasPage: React.FC = () => {
             </div>
           </div>
         </div>
+        )}
 
         {/* Grid Kartu Pegawai Purna Tugas (Tepat 5 Kartu per Baris di Layar Lebar) */}
         {isLoading ? (
@@ -715,6 +723,14 @@ export const PurnaTugasPage: React.FC = () => {
               </div>
             )}
           </>
+        ) : visiblePegawai.length === 0 ? (
+          <div className="bg-white rounded-2xl p-10 sm:p-12 border border-slate-200 text-center max-w-lg mx-auto space-y-3">
+            <Calendar className="w-12 h-12 text-slate-300 mx-auto" />
+            <h3 className="font-bold text-slate-800 text-base">Belum Ada Pegawai Yang Akan Purna</h3>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Daftar pegawai purna tugas akan ditampilkan mulai tanggal 28 pada bulan sebelum tanggal purna tugas.
+            </p>
+          </div>
         ) : (
           <div className="bg-white rounded-2xl p-12 border border-slate-200 text-center max-w-md mx-auto space-y-3">
             <User className="w-12 h-12 text-slate-300 mx-auto" />
