@@ -38,7 +38,7 @@ export const SchoolsPage: React.FC = () => {
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
   const [selectedAkreditasi, setSelectedAkreditasi] = useState<string>('ALL');
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const itemsPerPage = 20;
 
   // Handle explicit level selection and update browser URL hash
   const handleSelectLevel = (lvlId: string) => {
