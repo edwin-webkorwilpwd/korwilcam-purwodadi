@@ -20,7 +20,6 @@ import {
   ChevronsRight,
   RotateCcw,
   RefreshCw,
-  CheckCircle2,
   FileCheck,
   Link2,
   Check,
@@ -684,16 +683,8 @@ export const AchievementsPage: React.FC = () => {
                             </div>
                           </div>
 
-                          {/* Top Right: Category & Year Pills */}
+                          {/* Top Right: Year Pill */}
                           <div className="absolute top-3 right-3 flex items-center gap-1.5 z-20">
-                            <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold shadow-md flex items-center gap-1 text-white ${
-                              item.category === 'Guru' 
-                                ? 'bg-indigo-600 border border-indigo-400/40' 
-                                : 'bg-emerald-500 border border-emerald-400/40'
-                            }`}>
-                              <CheckCircle2 className="w-3 h-3 text-white shrink-0" />
-                              <span>{item.category === 'Guru' ? 'Guru' : 'Siswa'}</span>
-                            </span>
                             <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-black/80 text-white backdrop-blur-xs shadow-md border border-white/20">
                               {item.year}
                             </span>
