@@ -68,7 +68,7 @@ export const NewsPage: React.FC = () => {
 
   // News Pagination State
   const [newsCurrentPage, setNewsCurrentPage] = useState<number>(1);
-  const NEWS_PER_PAGE = 10;
+  const NEWS_PER_PAGE = 20;
   const newsContainerRef = React.useRef<HTMLDivElement>(null);
 
   // Reset pagination ke halaman 1 setiap kali filter atau pencarian berita berubah
@@ -498,7 +498,7 @@ export const NewsPage: React.FC = () => {
             {filteredNews.length > 0 && totalNewsPages > 1 && (
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-slate-200/80">
                 <div className="text-xs text-slate-500 order-2 sm:order-1">
-                  Menampilkan halaman <span className="font-bold text-slate-800">{newsCurrentPage}</span> dari <span className="font-bold text-slate-800">{totalNewsPages}</span> (10 berita per halaman)
+                  Menampilkan halaman <span className="font-bold text-slate-800">{newsCurrentPage}</span> dari <span className="font-bold text-slate-800">{totalNewsPages}</span> (20 berita per halaman)
                 </div>
 
                 <div className="flex items-center gap-1.5 order-1 sm:order-2 flex-wrap justify-center">

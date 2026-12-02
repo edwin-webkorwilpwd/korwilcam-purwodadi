@@ -13,7 +13,7 @@ export const Footer: React.FC = () => {
   const { officeProfile, setActiveTab, isAuthenticated } = useApp();
 
   return (
-    <footer className="bg-gradient-to-b from-[#133c9e] via-[#0d2a74] to-[#091b4a] text-blue-100/90 pt-6 pb-4 border-t-4 border-[#109de8] shadow-2xl">
+    <footer className="bg-gradient-to-b from-[#1e5ad6] via-[#1849b8] to-[#143d9c] text-blue-50/95 pt-6 pb-4 border-t-4 border-[#109de8] shadow-2xl">
       <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5 lg:gap-6 pb-4 border-b border-white/15">
           
@@ -31,7 +31,7 @@ export const Footer: React.FC = () => {
                 <h4 className="font-extrabold text-white text-xs sm:text-sm leading-tight">
                   KORWILCAM PURWODADI
                 </h4>
-                <p className="text-[10px] text-blue-300 font-semibold leading-tight">
+                <p className="text-[10px] text-blue-200 font-semibold leading-tight">
                   Dinas Pendidikan Kab. Grobogan
                 </p>
               </div>
@@ -46,7 +46,7 @@ export const Footer: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveTab(isAuthenticated ? 'admin-dashboard' : 'admin-login')}
-                  className="text-blue-300 shrink-0 mt-0.5 p-0.5 -m-0.5 focus:outline-none cursor-default"
+                  className="text-blue-200 shrink-0 mt-0.5 p-0.5 -m-0.5 focus:outline-none cursor-default"
                   tabIndex={-1}
                   aria-hidden="true"
                 >
@@ -55,11 +55,11 @@ export const Footer: React.FC = () => {
                 <span className="leading-tight">{officeProfile.address}</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <Phone className="w-3 h-3 text-blue-300 shrink-0" />
+                <Phone className="w-3 h-3 text-blue-200 shrink-0" />
                 <span>{officeProfile.phone} / WA: {officeProfile.whatsapp}</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <Mail className="w-3 h-3 text-blue-300 shrink-0" />
+                <Mail className="w-3 h-3 text-blue-200 shrink-0" />
                 <span className="truncate">{officeProfile.email}</span>
               </div>
             </div>
@@ -77,63 +77,63 @@ export const Footer: React.FC = () => {
                 <li>
                   <button 
                     onClick={() => setActiveTab('home')}
-                    className="hover:text-blue-400 transition-colors flex items-center gap-1 text-left group w-full"
+                    className="hover:text-white transition-colors flex items-center gap-1 text-left group w-full"
                   >
-                    <ChevronRight className="w-3 h-3 text-slate-600 group-hover:text-blue-400 shrink-0" />
+                    <ChevronRight className="w-3 h-3 text-blue-200/70 group-hover:text-white shrink-0" />
                     <span className="truncate">Beranda Utama</span>
                   </button>
                 </li>
                 <li>
                   <button 
                     onClick={() => setActiveTab('profile')}
-                    className="hover:text-blue-400 transition-colors flex items-center gap-1 text-left group w-full"
+                    className="hover:text-white transition-colors flex items-center gap-1 text-left group w-full"
                   >
-                    <ChevronRight className="w-3 h-3 text-slate-600 group-hover:text-blue-400 shrink-0" />
+                    <ChevronRight className="w-3 h-3 text-blue-200/70 group-hover:text-white shrink-0" />
                     <span className="truncate">Visi, Misi & Struktur</span>
                   </button>
                 </li>
                 <li>
                   <button 
                     onClick={() => setActiveTab('schools')}
-                    className="hover:text-blue-400 transition-colors flex items-center gap-1 text-left group w-full"
+                    className="hover:text-white transition-colors flex items-center gap-1 text-left group w-full"
                   >
-                    <ChevronRight className="w-3 h-3 text-slate-600 group-hover:text-blue-400 shrink-0" />
+                    <ChevronRight className="w-3 h-3 text-blue-200/70 group-hover:text-white shrink-0" />
                     <span className="truncate">Sekolah</span>
                   </button>
                 </li>
                 <li>
                   <button 
                     onClick={() => setActiveTab('karyaku')}
-                    className="hover:text-blue-400 transition-colors flex items-center gap-1 text-left group w-full"
+                    className="hover:text-white transition-colors flex items-center gap-1 text-left group w-full"
                   >
-                    <ChevronRight className="w-3 h-3 text-slate-600 group-hover:text-blue-400 shrink-0" />
+                    <ChevronRight className="w-3 h-3 text-blue-200/70 group-hover:text-white shrink-0" />
                     <span className="truncate">Karyaku</span>
                   </button>
                 </li>
                 <li>
                   <button 
                     onClick={() => setActiveTab('news')}
-                    className="hover:text-blue-400 transition-colors flex items-center gap-1 text-left group w-full"
+                    className="hover:text-white transition-colors flex items-center gap-1 text-left group w-full"
                   >
-                    <ChevronRight className="w-3 h-3 text-slate-600 group-hover:text-blue-400 shrink-0" />
+                    <ChevronRight className="w-3 h-3 text-blue-200/70 group-hover:text-white shrink-0" />
                     <span className="truncate">Berita</span>
                   </button>
                 </li>
                 <li>
                   <button 
                     onClick={() => setActiveTab('gallery')}
-                    className="hover:text-blue-400 transition-colors flex items-center gap-1 text-left group w-full"
+                    className="hover:text-white transition-colors flex items-center gap-1 text-left group w-full"
                   >
-                    <ChevronRight className="w-3 h-3 text-slate-600 group-hover:text-blue-400 shrink-0" />
+                    <ChevronRight className="w-3 h-3 text-blue-200/70 group-hover:text-white shrink-0" />
                     <span className="truncate">Galeri Kegiatan</span>
                   </button>
                 </li>
                 <li>
                   <button 
                     onClick={() => setActiveTab('downloads')}
-                    className="hover:text-blue-400 transition-colors flex items-center gap-1 text-left group w-full"
+                    className="hover:text-white transition-colors flex items-center gap-1 text-left group w-full"
                   >
-                    <ChevronRight className="w-3 h-3 text-slate-600 group-hover:text-blue-400 shrink-0" />
+                    <ChevronRight className="w-3 h-3 text-blue-200/70 group-hover:text-white shrink-0" />
                     <span className="truncate">Unduh Berkas</span>
                   </button>
                 </li>
@@ -144,54 +144,54 @@ export const Footer: React.FC = () => {
                 <li>
                   <button 
                     onClick={() => setActiveTab('service-aula')}
-                    className="hover:text-blue-400 transition-colors flex items-center gap-1 text-left group w-full"
+                    className="hover:text-white transition-colors flex items-center gap-1 text-left group w-full"
                   >
-                    <ChevronRight className="w-3 h-3 text-slate-600 group-hover:text-blue-400 shrink-0" />
+                    <ChevronRight className="w-3 h-3 text-blue-200/70 group-hover:text-white shrink-0" />
                     <span className="truncate">Peminjaman Aula</span>
                   </button>
                 </li>
                 <li>
                   <button 
                     onClick={() => setActiveTab('service-cuti')}
-                    className="hover:text-blue-400 transition-colors flex items-center gap-1 text-left group w-full"
+                    className="hover:text-white transition-colors flex items-center gap-1 text-left group w-full"
                   >
-                    <ChevronRight className="w-3 h-3 text-slate-600 group-hover:text-blue-400 shrink-0" />
+                    <ChevronRight className="w-3 h-3 text-blue-200/70 group-hover:text-white shrink-0" />
                     <span className="truncate">Surat Cuti Online</span>
                   </button>
                 </li>
                 <li>
                   <button 
                     onClick={() => setActiveTab('service-survey')}
-                    className="hover:text-blue-400 transition-colors flex items-center gap-1 text-left group w-full"
+                    className="hover:text-white transition-colors flex items-center gap-1 text-left group w-full"
                   >
-                    <ChevronRight className="w-3 h-3 text-slate-600 group-hover:text-blue-400 shrink-0" />
+                    <ChevronRight className="w-3 h-3 text-blue-200/70 group-hover:text-white shrink-0" />
                     <span className="truncate">Survey Pelayanan</span>
                   </button>
                 </li>
                 <li>
                   <button 
                     onClick={() => setActiveTab('service-permintaan-data')}
-                    className="hover:text-blue-400 transition-colors flex items-center gap-1 text-left group w-full"
+                    className="hover:text-white transition-colors flex items-center gap-1 text-left group w-full"
                   >
-                    <ChevronRight className="w-3 h-3 text-slate-600 group-hover:text-blue-400 shrink-0" />
+                    <ChevronRight className="w-3 h-3 text-blue-200/70 group-hover:text-white shrink-0" />
                     <span className="truncate">Permintaan Data</span>
                   </button>
                 </li>
                 <li>
                   <button 
                     onClick={() => setActiveTab('contact', '/kontak')}
-                    className="hover:text-blue-400 transition-colors flex items-center gap-1 text-left group w-full"
+                    className="hover:text-white transition-colors flex items-center gap-1 text-left group w-full"
                   >
-                    <ChevronRight className="w-3 h-3 text-slate-600 group-hover:text-blue-400 shrink-0" />
+                    <ChevronRight className="w-3 h-3 text-blue-200/70 group-hover:text-white shrink-0" />
                     <span className="truncate">Kontak</span>
                   </button>
                 </li>
                 <li>
                   <button 
                     onClick={() => setActiveTab('social-media', '/media-sosial')}
-                    className="hover:text-blue-400 transition-colors flex items-center gap-1 text-left group w-full"
+                    className="hover:text-white transition-colors flex items-center gap-1 text-left group w-full"
                   >
-                    <ChevronRight className="w-3 h-3 text-slate-600 group-hover:text-blue-400 shrink-0" />
+                    <ChevronRight className="w-3 h-3 text-blue-200/70 group-hover:text-white shrink-0" />
                     <span className="truncate">Media Sosial</span>
                   </button>
                 </li>
@@ -213,11 +213,11 @@ export const Footer: React.FC = () => {
                     href="https://kwarran04pwd.blogspot.com/" 
                     target="_blank" 
                     rel="noreferrer" 
-                    className="hover:text-blue-400 transition-colors flex items-center justify-between group py-0.5"
+                    className="hover:text-white transition-colors flex items-center justify-between group py-0.5"
                     title="Kwarran 04 Purwodadi"
                   >
                     <span className="truncate">Kwarran 04 Purwodadi</span>
-                    <ExternalLink className="w-3 h-3 text-slate-600 group-hover:text-blue-400 shrink-0 ml-1" />
+                    <ExternalLink className="w-3 h-3 text-blue-200/70 group-hover:text-white shrink-0 ml-1" />
                   </a>
                 </li>
                 <li>
@@ -225,11 +225,11 @@ export const Footer: React.FC = () => {
                     href="https://disdik.grobogan.go.id/" 
                     target="_blank" 
                     rel="noreferrer" 
-                    className="hover:text-blue-400 transition-colors flex items-center justify-between group py-0.5"
+                    className="hover:text-white transition-colors flex items-center justify-between group py-0.5"
                     title="Disdik Kab. Grobogan"
                   >
                     <span className="truncate">Disdik Grobogan</span>
-                    <ExternalLink className="w-3 h-3 text-slate-600 group-hover:text-blue-400 shrink-0 ml-1" />
+                    <ExternalLink className="w-3 h-3 text-blue-200/70 group-hover:text-white shrink-0 ml-1" />
                   </a>
                 </li>
                 <li>
@@ -237,11 +237,11 @@ export const Footer: React.FC = () => {
                     href="https://simpelgan.grobogan.go.id/web/login" 
                     target="_blank" 
                     rel="noreferrer" 
-                    className="hover:text-blue-400 transition-colors flex items-center justify-between group py-0.5"
+                    className="hover:text-white transition-colors flex items-center justify-between group py-0.5"
                     title="Simpel-Gan"
                   >
                     <span className="truncate">Simpel-Gan</span>
-                    <ExternalLink className="w-3 h-3 text-slate-600 group-hover:text-blue-400 shrink-0 ml-1" />
+                    <ExternalLink className="w-3 h-3 text-blue-200/70 group-hover:text-white shrink-0 ml-1" />
                   </a>
                 </li>
               </ul>
@@ -253,11 +253,11 @@ export const Footer: React.FC = () => {
                     href="https://cuti.disdik.grobogan.go.id/" 
                     target="_blank" 
                     rel="noreferrer" 
-                    className="hover:text-blue-400 transition-colors flex items-center justify-between group py-0.5"
+                    className="hover:text-white transition-colors flex items-center justify-between group py-0.5"
                     title="Cuti Disdik"
                   >
                     <span className="truncate">Cuti Disdik</span>
-                    <ExternalLink className="w-3 h-3 text-slate-600 group-hover:text-blue-400 shrink-0 ml-1" />
+                    <ExternalLink className="w-3 h-3 text-blue-200/70 group-hover:text-white shrink-0 ml-1" />
                   </a>
                 </li>
                 <li>
@@ -265,11 +265,11 @@ export const Footer: React.FC = () => {
                     href="https://kgb.grobogankab.web.id/" 
                     target="_blank" 
                     rel="noreferrer" 
-                    className="hover:text-blue-400 transition-colors flex items-center justify-between group py-0.5"
+                    className="hover:text-white transition-colors flex items-center justify-between group py-0.5"
                     title="KGB"
                   >
                     <span className="truncate">KGB</span>
-                    <ExternalLink className="w-3 h-3 text-slate-600 group-hover:text-blue-400 shrink-0 ml-1" />
+                    <ExternalLink className="w-3 h-3 text-blue-200/70 group-hover:text-white shrink-0 ml-1" />
                   </a>
                 </li>
                 <li>
@@ -277,11 +277,11 @@ export const Footer: React.FC = () => {
                     href="https://sippasn.grobogan.go.id/" 
                     target="_blank" 
                     rel="noreferrer" 
-                    className="hover:text-blue-400 transition-colors flex items-center justify-between group py-0.5"
+                    className="hover:text-white transition-colors flex items-center justify-between group py-0.5"
                     title="SIPPASN"
                   >
                     <span className="truncate">SIPPASN</span>
-                    <ExternalLink className="w-3 h-3 text-slate-600 group-hover:text-blue-400 shrink-0 ml-1" />
+                    <ExternalLink className="w-3 h-3 text-blue-200/70 group-hover:text-white shrink-0 ml-1" />
                   </a>
                 </li>
               </ul>
@@ -310,7 +310,7 @@ export const Footer: React.FC = () => {
                       return (
                         <div key={idx} className="flex items-center justify-between text-blue-100">
                           <div className="flex items-center gap-1.5">
-                            <Clock className="w-3 h-3 text-blue-300 shrink-0" />
+                            <Clock className="w-3 h-3 text-blue-200 shrink-0" />
                             <span className="font-semibold text-white">{label}</span>
                           </div>
                           <span className="text-blue-200 font-mono text-[10px]">{time}</span>
@@ -319,7 +319,7 @@ export const Footer: React.FC = () => {
                     }
                     return (
                       <div key={idx} className="flex items-center gap-1.5 text-blue-100">
-                        <Clock className="w-3 h-3 text-blue-300 shrink-0" />
+                        <Clock className="w-3 h-3 text-blue-200 shrink-0" />
                         <span className="text-white">{part}</span>
                       </div>
                     );
@@ -330,14 +330,14 @@ export const Footer: React.FC = () => {
                   <>
                     <div className="flex items-center justify-between text-blue-100">
                       <div className="flex items-center gap-1.5">
-                        <Clock className="w-3 h-3 text-blue-300 shrink-0" />
+                        <Clock className="w-3 h-3 text-blue-200 shrink-0" />
                         <span className="font-semibold text-white">Senin - Kamis</span>
                       </div>
                       <span className="text-blue-200 font-mono text-[10px]">07.30 - 14.30 WIB</span>
                     </div>
                     <div className="flex items-center justify-between text-blue-100">
                       <div className="flex items-center gap-1.5">
-                        <Clock className="w-3 h-3 text-blue-300 shrink-0" />
+                        <Clock className="w-3 h-3 text-blue-200 shrink-0" />
                         <span className="font-semibold text-white">Jumat</span>
                       </div>
                       <span className="text-blue-200 font-mono text-[10px]">07.30 - 13.00 WIB</span>
