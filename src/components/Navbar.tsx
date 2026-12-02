@@ -140,6 +140,9 @@ export const Navbar: React.FC = () => {
   const [navIndicatorReady, setNavIndicatorReady] = useState(false);
   const navFirstMeasureRef = useRef(true);
 
+  // Menu yang sedang disorot kursor (desktop): pil biru mengikuti kursor
+  const [hoveredNavKey, setHoveredNavKey] = useState<string | null>(null);
+
   // Menentukan item menu level atas yang sedang aktif (termasuk saat dropdown terbuka)
   const activeNavKey = (() => {
     if (
@@ -160,9 +163,24 @@ export const Navbar: React.FC = () => {
     return null;
   })();
 
+  // Pil biru mengikuti kursor saat hover; jika kursor keluar navbar, kembali ke menu aktif
+  const highlightNavKey = hoveredNavKey ?? activeNavKey;
+
+  // Gaya tombol menu desktop: teks putih saat pil biru berada di atasnya
+  const desktopItemClass = (key: string, layout = '') =>
+    `relative z-10 ${layout} px-2.5 xl:px-3.5 py-1 rounded-full transition-[color,background-color] duration-200 whitespace-nowrap cursor-pointer ${
+      highlightNavKey === key
+        ? 'text-white font-bold delay-150'
+        : 'text-slate-700 hover:text-[#1b56ce] delay-150'
+    }`;
+
+  const handleNavHover = (key: string) => {
+    setHoveredNavKey(key);
+  };
+
   const measureNavIndicator = useCallback(() => {
     const nav = desktopNavRef.current;
-    const activeEl = activeNavKey ? navItemRefs.current[activeNavKey] : null;
+    const activeEl = highlightNavKey ? navItemRefs.current[highlightNavKey] : null;
 
     if (!nav || !activeEl) {
       setNavIndicator((prev) => (prev.visible ? { ...prev, visible: false } : prev));
@@ -187,7 +205,7 @@ export const Navbar: React.FC = () => {
         requestAnimationFrame(() => setNavIndicatorReady(true));
       });
     }
-  }, [activeNavKey]);
+  }, [highlightNavKey]);
 
   useLayoutEffect(() => {
     measureNavIndicator();
@@ -474,9 +492,10 @@ export const Navbar: React.FC = () => {
             {/* Desktop Navigation Links */}
             <nav
               ref={desktopNavRef}
+              onMouseLeave={() => setHoveredNavKey(null)}
               className="relative hidden lg:flex items-center gap-0.5 xl:gap-1.5 font-semibold text-[14px] xl:text-[15.5px] text-slate-700 shrink-0"
             >
-              {/* Aksen biru yang bergeser halus mengikuti menu aktif */}
+              {/* Aksen biru yang bergeser halus mengikuti kursor / menu aktif */}
               <div
                 aria-hidden="true"
                 className={`pointer-events-none absolute left-0 top-0 z-0 rounded-full bg-gradient-to-r from-[#1b56ce] to-[#2467ea] shadow-md shadow-blue-600/25 ${
@@ -495,12 +514,8 @@ export const Navbar: React.FC = () => {
                 <button
                   ref={(el) => { navItemRefs.current.home = el; }}
                   onClick={() => handleNavClick('home', '/beranda')}
-                  onMouseEnter={handleDirectHover}
-                  className={`relative z-10 px-2.5 xl:px-3.5 py-1 rounded-full transition-[color,background-color] duration-200 whitespace-nowrap cursor-pointer ${
-                    activeTab === 'home' 
-                      ? 'text-white font-bold delay-150' 
-                      : 'text-slate-700 hover:text-[#1b56ce] hover:bg-blue-50/80'
-                  }`}
+                  onMouseEnter={() => { handleNavHover('home'); handleDirectHover(); }}
+                  className={desktopItemClass('home')}
                 >
                   Beranda
                 </button>
@@ -518,13 +533,10 @@ export const Navbar: React.FC = () => {
                     type="button"
                     onClick={(e) => toggleDropdown('profile', e)}
                     onTouchEnd={(e) => toggleDropdown('profile', e)}
+                    onMouseEnter={() => handleNavHover('profile')}
                     aria-expanded={profileDropdownOpen}
                     aria-haspopup="true"
-                    className={`relative z-10 flex items-center gap-1 px-2.5 xl:px-3.5 py-1 rounded-full transition-[color,background-color] duration-200 whitespace-nowrap cursor-pointer ${
-                      profileDropdownOpen || activeTab === 'profile' || activeTab === 'nominatif' || activeTab === 'organization' || activeTab === 'purna-tugas'
-                        ? 'text-white font-bold delay-150' 
-                        : 'text-slate-700 hover:text-[#1b56ce] hover:bg-blue-50/80'
-                    }`}
+                    className={desktopItemClass('profile', 'flex items-center gap-1')}
                   >
                     <span>Profil</span>
                     <ChevronDown className={`w-3.5 h-3.5 xl:w-4 xl:h-4 transition-transform duration-200 ${
@@ -617,12 +629,8 @@ export const Navbar: React.FC = () => {
                 <button
                   ref={(el) => { navItemRefs.current.sop = el; }}
                   onClick={() => handleNavClick('sop-pelayanan', '/sop-pelayanan')}
-                  onMouseEnter={handleDirectHover}
-                  className={`relative z-10 px-2.5 xl:px-3.5 py-1 rounded-full transition-[color,background-color] duration-200 whitespace-nowrap cursor-pointer ${
-                    activeTab === 'sop-pelayanan' 
-                      ? 'text-white font-bold delay-150' 
-                      : 'text-slate-700 hover:text-[#1b56ce] hover:bg-blue-50/80'
-                  }`}
+                  onMouseEnter={() => { handleNavHover('sop'); handleDirectHover(); }}
+                  className={desktopItemClass('sop')}
                 >
                   SOP
                 </button>
@@ -632,12 +640,8 @@ export const Navbar: React.FC = () => {
                 <button
                   ref={(el) => { navItemRefs.current.schools = el; }}
                   onClick={() => handleNavClick('schools', '/sekolah')}
-                  onMouseEnter={handleDirectHover}
-                  className={`relative z-10 px-2.5 xl:px-3.5 py-1 rounded-full transition-[color,background-color] duration-200 whitespace-nowrap cursor-pointer ${
-                    activeTab === 'schools' 
-                      ? 'text-white font-bold delay-150' 
-                      : 'text-slate-700 hover:text-[#1b56ce] hover:bg-blue-50/80'
-                  }`}
+                  onMouseEnter={() => { handleNavHover('schools'); handleDirectHover(); }}
+                  className={desktopItemClass('schools')}
                 >
                   <span>Sekolah</span>
                 </button>
@@ -647,12 +651,8 @@ export const Navbar: React.FC = () => {
                 <button
                   ref={(el) => { navItemRefs.current.karyaku = el; }}
                   onClick={() => handleNavClick('karyaku', '/karyaku')}
-                  onMouseEnter={handleDirectHover}
-                  className={`relative z-10 px-2.5 xl:px-3.5 py-1 rounded-full transition-[color,background-color] duration-200 whitespace-nowrap cursor-pointer ${
-                    activeTab === 'karyaku' 
-                      ? 'text-white font-bold delay-150' 
-                      : 'text-slate-700 hover:text-[#1b56ce] hover:bg-blue-50/80'
-                  }`}
+                  onMouseEnter={() => { handleNavHover('karyaku'); handleDirectHover(); }}
+                  className={desktopItemClass('karyaku')}
                 >
                   <span>Karyaku</span>
                 </button>
@@ -670,13 +670,10 @@ export const Navbar: React.FC = () => {
                     type="button"
                     onClick={(e) => toggleDropdown('news', e)}
                     onTouchEnd={(e) => toggleDropdown('news', e)}
+                    onMouseEnter={() => handleNavHover('news')}
                     aria-expanded={newsDropdownOpen}
                     aria-haspopup="true"
-                    className={`relative z-10 flex items-center gap-1 px-2.5 xl:px-3.5 py-1 rounded-full transition-[color,background-color] duration-200 whitespace-nowrap cursor-pointer ${
-                      newsDropdownOpen || activeTab === 'news' || activeTab === 'achievements'
-                        ? 'text-white font-bold delay-150' 
-                        : 'text-slate-700 hover:text-[#1b56ce] hover:bg-blue-50/80'
-                    }`}
+                    className={desktopItemClass('news', 'flex items-center gap-1')}
                   >
                     <span>Berita</span>
                     <ChevronDown className={`w-3.5 h-3.5 xl:w-4 xl:h-4 transition-transform duration-200 ${
@@ -761,13 +758,10 @@ export const Navbar: React.FC = () => {
                     type="button"
                     onClick={(e) => toggleDropdown('services', e)}
                     onTouchEnd={(e) => toggleDropdown('services', e)}
+                    onMouseEnter={() => handleNavHover('services')}
                     aria-expanded={servicesDropdownOpen}
                     aria-haspopup="true"
-                    className={`relative z-10 flex items-center gap-1 px-2.5 xl:px-3.5 py-1 rounded-full transition-[color,background-color] duration-200 whitespace-nowrap cursor-pointer ${
-                      servicesDropdownOpen || activeTab === 'downloads' || activeTab.startsWith('service-')
-                        ? 'text-white font-bold delay-150' 
-                        : 'text-slate-700 hover:text-[#1b56ce] hover:bg-blue-50/80'
-                    }`}
+                    className={desktopItemClass('services', 'flex items-center gap-1')}
                   >
                     <span>Layanan</span>
                     <ChevronDown className={`w-3.5 h-3.5 xl:w-4 xl:h-4 transition-transform duration-200 ${
@@ -882,12 +876,8 @@ export const Navbar: React.FC = () => {
                 <button
                   ref={(el) => { navItemRefs.current.gallery = el; }}
                   onClick={() => handleNavClick('gallery', '/galeri')}
-                  onMouseEnter={handleDirectHover}
-                  className={`relative z-10 px-2.5 xl:px-3.5 py-1 rounded-full transition-[color,background-color] duration-200 whitespace-nowrap cursor-pointer ${
-                    activeTab === 'gallery' 
-                      ? 'text-white font-bold delay-150' 
-                      : 'text-slate-700 hover:text-[#1b56ce] hover:bg-blue-50/80'
-                  }`}
+                  onMouseEnter={() => { handleNavHover('gallery'); handleDirectHover(); }}
+                  className={desktopItemClass('gallery')}
                 >
                   Galeri
                 </button>
@@ -905,13 +895,10 @@ export const Navbar: React.FC = () => {
                     type="button"
                     onClick={(e) => toggleDropdown('contact', e)}
                     onTouchEnd={(e) => toggleDropdown('contact', e)}
+                    onMouseEnter={() => handleNavHover('contact')}
                     aria-expanded={contactDropdownOpen}
                     aria-haspopup="true"
-                    className={`relative z-10 flex items-center gap-1 px-2.5 xl:px-3.5 py-1 rounded-full transition-[color,background-color] duration-200 whitespace-nowrap cursor-pointer ${
-                      contactDropdownOpen || activeTab === 'contact' || activeTab === 'social-media'
-                        ? 'text-white font-bold delay-150' 
-                        : 'text-slate-700 hover:text-[#1b56ce] hover:bg-blue-50/80'
-                    }`}
+                    className={desktopItemClass('contact', 'flex items-center gap-1')}
                   >
                     <span>Kontak</span>
                     <ChevronDown className={`w-3.5 h-3.5 xl:w-4 xl:h-4 transition-transform duration-200 ${
