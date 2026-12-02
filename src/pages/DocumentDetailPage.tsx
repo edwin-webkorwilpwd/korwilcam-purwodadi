@@ -12,10 +12,12 @@ import {
   ChevronRight, 
   AlertCircle, 
   FileCheck,
+  Eye,
   Info
 } from 'lucide-react';
 import { triggerDocumentDownload } from '../lib/documentHelper';
 import { CurvedHeaderArch } from '../components/CurvedHeaderArch';
+import { DocumentPreviewModal } from '../components/DocumentPreviewModal';
 
 export const DocumentDetailPage: React.FC = () => {
   const { 
@@ -28,6 +30,7 @@ export const DocumentDetailPage: React.FC = () => {
 
   const [copied, setCopied] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   // Scroll ke paling atas saat halaman detail berkas dibuka
   useEffect(() => {
@@ -196,8 +199,17 @@ export const DocumentDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Tombol Unduh Berkas Utama */}
-            <div className="flex items-center shrink-0 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100">
+            {/* Tombol Aksi: Buka File (Pratinjau) & Unduh Berkas */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100">
+              <button
+                type="button"
+                onClick={() => setIsPreviewOpen(true)}
+                className="w-full md:w-auto flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-white border-2 border-blue-200 hover:border-blue-300 hover:bg-blue-50 active:scale-95 text-blue-700 font-extrabold text-sm shadow-sm transition-all cursor-pointer"
+              >
+                <Eye className="w-5 h-5" />
+                <span>Buka File</span>
+              </button>
+
               <button
                 type="button"
                 onClick={handleDownloadClick}
@@ -241,6 +253,14 @@ export const DocumentDetailPage: React.FC = () => {
         </div>
 
       </section>
+
+      {/* Modal Pratinjau Berkas (Buka File) */}
+      <DocumentPreviewModal
+        doc={isPreviewOpen ? selectedDocument : null}
+        onClose={() => setIsPreviewOpen(false)}
+        onDownload={handleDownloadClick}
+        isDownloading={isDownloading}
+      />
     </div>
   );
 };

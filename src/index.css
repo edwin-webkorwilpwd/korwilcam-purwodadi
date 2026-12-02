@@ -558,3 +558,51 @@ video.clean-media-player::-webkit-media-controls-start-playback-button {
   .korwil-loader-ring { animation-duration: 3s; }
 }
 
+
+/* ==== Animasi modal pratinjau dokumen (DocumentPreviewModal) ==== */
+@keyframes korwil-modal-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes korwil-modal-pop {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .korwil-preview-anim { animation: none !important; }
+}
+
+
+/* ==== Penampil PDF mandiri (pdf.js) ==== */
+.pdf-preview-canvas {
+  display: block;
+  margin: 0 auto 16px;
+  max-width: 100%;
+  background: #ffffff;
+  border-radius: 4px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+}
+
+/* ==== Penampil DOCX mandiri (docx-preview, tata letak seperti Word) ==== */
+.docx-preview-host .docx-wrapper {
+  display: block;
+  background: transparent;
+  padding: 16px 8px 28px;
+}
+
+.docx-preview-host .docx-wrapper > section.docx {
+  margin: 0 auto 18px;
+  border-radius: 2px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
+}
+
+.docx-preview-host .docx-wrapper > section.docx:last-child {
+  margin-bottom: 0;
+}
+
+.docx-preview-host .docx-wrapper > section.docx a {
+  color: #2563eb;
+}
+

@@ -14,6 +14,7 @@ const LOADING_LOGO_SOURCES = [
 interface PageLoaderProps {
   message?: string;
   className?: string;
+  showGlow?: boolean;
 }
 
 /**
@@ -24,6 +25,7 @@ interface PageLoaderProps {
 export const PageLoader: React.FC<PageLoaderProps> = ({
   message = 'Memuat halaman',
   className = '',
+  showGlow = true,
 }) => {
   const [logoSourceIndex, setLogoSourceIndex] = useState(0);
 
@@ -36,7 +38,9 @@ export const PageLoader: React.FC<PageLoaderProps> = ({
   return (
     <div className={`relative flex flex-col items-center justify-center gap-4 overflow-hidden ${className}`}>
       {/* Cahaya latar lembut */}
-      <div className="pointer-events-none absolute w-56 h-56 rounded-full bg-blue-500/10 blur-3xl animate-[korwil-loader-glow_3s_ease-in-out_infinite]" />
+      {showGlow && (
+        <div className="pointer-events-none absolute w-56 h-56 rounded-full bg-blue-500/10 blur-3xl animate-[korwil-loader-glow_3s_ease-in-out_infinite]" />
+      )}
 
       {/* Cincin, halo, dan logo */}
       <div className="relative flex items-center justify-center w-20 h-20">

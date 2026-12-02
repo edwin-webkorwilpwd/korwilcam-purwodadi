@@ -412,6 +412,12 @@ export default defineConfig({
             if (normalized.includes('/lucide-react/')) {
               return 'vendor-icons';
             }
+            if (normalized.includes('/pdfjs-dist/')) {
+              return 'vendor-pdfjs';
+            }
+            if (normalized.includes('/docx-preview/') || normalized.includes('/jszip/')) {
+              return 'vendor-docx';
+            }
             return 'vendor';
           }
         },
