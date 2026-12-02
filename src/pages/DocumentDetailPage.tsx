@@ -166,10 +166,10 @@ export const DocumentDetailPage: React.FC = () => {
         <CurvedHeaderArch />
       </section>
 
-      {/* Main Content Body: Berkas Unduhan & Deskripsi Saja (Full Screen Width) */}
-      <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 space-y-6 -mt-6 sm:-mt-8 relative z-20">
+      {/* Main Content Body: Berkas Unduhan & Deskripsi dalam Satu Kotak (Full Screen Width) */}
+      <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 -mt-6 sm:-mt-8 relative z-20">
         
-        {/* 1. KOTAK BERKAS UNDUHAN */}
+        {/* KOTAK BERKAS UNDUHAN + DESKRIPSI */}
         <div className="w-full bg-white rounded-3xl p-6 sm:p-8 border border-blue-200/80 shadow-xl shadow-blue-900/5 relative overflow-hidden">
           {/* Subtle decorative glow */}
           <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/5 rounded-full blur-3xl pointer-events-none"></div>
@@ -223,8 +223,19 @@ export const DocumentDetailPage: React.FC = () => {
 
           </div>
 
+          {/* Deskripsi & Keterangan Dokumen (langsung di bawah detail berkas) */}
+          <div className="mt-5 pt-4 border-t border-slate-100 space-y-3 relative z-10">
+            <div className="flex items-center gap-2.5 text-slate-900 font-bold text-base">
+              <Info className="w-5 h-5 text-blue-600" />
+              <span>Deskripsi & Keterangan Dokumen</span>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+              {selectedDocument.description || 'Tidak ada deskripsi tambahan untuk berkas ini. Silakan unduh dokumen untuk melihat isi dan format selengkapnya.'}
+            </p>
+          </div>
+
           {/* Quick Notice under button */}
-          <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+          <div className="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 relative z-10">
             <span className="flex items-center gap-1.5">
               <FileCheck className="w-3.5 h-3.5 text-emerald-600" />
               <span>Format dokumen kompatibel dengan PC, laptop, dan perangkat mobile</span>
@@ -239,17 +250,6 @@ export const DocumentDetailPage: React.FC = () => {
             </button>
           </div>
 
-        </div>
-
-        {/* 2. KOTAK DESKRIPSI & KETERANGAN DOKUMEN SAJA */}
-        <div className="w-full bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-4">
-          <div className="flex items-center gap-2.5 text-slate-900 font-bold text-base pb-3 border-b border-slate-100">
-            <Info className="w-5 h-5 text-blue-600" />
-            <span>Deskripsi & Keterangan Dokumen</span>
-          </div>
-          <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line">
-            {selectedDocument.description || 'Tidak ada deskripsi tambahan untuk berkas ini. Silakan unduh dokumen untuk melihat isi dan format selengkapnya.'}
-          </p>
         </div>
 
       </section>

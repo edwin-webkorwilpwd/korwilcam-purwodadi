@@ -5,8 +5,7 @@ import {
   FileText,
   FileSpreadsheet,
   AlertTriangle,
-  ShieldCheck,
-  Image as ImageIcon
+  ShieldCheck
 } from 'lucide-react';
 import { DocumentDownload } from '../types';
 import { extractGoogleDriveId, formatGoogleDriveImageUrl } from '../lib/driveHelper';
@@ -637,15 +636,6 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
               </div>
             </div>
           )}
-        </div>
-
-        {/* Footer hint */}
-        <div className="hidden sm:flex items-center justify-between gap-3 px-5 py-2.5 border-t border-slate-200 bg-white text-[11px] text-slate-500 shrink-0">
-          <span className="flex items-center gap-1.5">
-            <ImageIcon className="w-3.5 h-3.5 text-blue-500" />
-            Pratinjau ditampilkan langsung di dalam halaman ini tanpa membuka Google Drive.
-          </span>
-          <span className="font-semibold">Tekan Esc untuk menutup</span>
         </div>
       </div>
     </div>

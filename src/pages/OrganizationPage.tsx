@@ -349,18 +349,18 @@ export const OrganizationPage: React.FC = () => {
             <div className="mt-5 pt-4 border-t border-white/10 flex items-center">
               {/* Search Box */}
               <div className="relative flex-1 max-w-lg">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Cari organisasi (nama, singkatan, ketua)..."
-                  className="w-full pl-10 pr-10 py-2.5 bg-slate-900/90 border border-blue-400/30 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-inner"
+                  className="w-full pl-10 pr-10 py-2.5 bg-white/75 hover:bg-white/85 backdrop-blur-xl border border-white/70 rounded-xl text-sm text-slate-800 placeholder-slate-500 shadow-lg shadow-blue-950/10 focus:outline-hidden focus:ring-2 focus:ring-white/90 focus:border-white/80 focus:bg-white/90 transition-all"
                 />
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-0.5"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 p-0.5 transition-colors"
                   >
                     <X className="w-4 h-4" />
                   </button>
