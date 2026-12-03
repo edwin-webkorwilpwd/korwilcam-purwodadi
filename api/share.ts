@@ -694,6 +694,170 @@ async function fetchKaryakuBooks(): Promise<KaryakuBook[]> {
   return cachedKaryakuBooks;
 }
 
+/* ======================= PUISI KARYAKU (OPEN GRAPH) ======================= */
+
+interface SheetPoetryItem {
+  slug: string;
+  title: string;
+  author: string;
+  year: string;
+  content: string;
+  theme: string;
+  synopsis: string;
+  cover: string;
+}
+
+const POETRY_SPREADSHEET_ID = '1rFcH0IrHT416cv0lN0UZ774-QW-m_YSZQ-cnk6t8iLQ';
+const POETRY_SHEET_GID = '0';
+
+let cachedPoetryItems: SheetPoetryItem[] = [];
+let poetryCacheTimestamp = 0;
+const POETRY_CACHE_DURATION = 60 * 1000;
+
+const slugifyPoetryPart = (value: string, fallback: string): string => {
+  const slug = (value || '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/[\s_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 70);
+  return slug || fallback;
+};
+
+function buildPoetryItemsFromCsv(csvText: string): SheetPoetryItem[] {
+  const rows = parseCSV(csvText);
+  if (!rows || rows.length === 0) return [];
+
+  const headerJoined = (rows[0] || []).join(' ').toLowerCase();
+  const startIndex =
+    headerJoined.includes('judul puisi') ||
+    headerJoined.includes('nama penulis') ||
+    headerJoined.includes('tahun pembuatan')
+      ? 1
+      : 0;
+
+  const usedSlugs = new Map<string, number>();
+  const items: SheetPoetryItem[] = [];
+
+  for (let i = startIndex; i < rows.length; i++) {
+    const row = rows[i];
+    if (!row || row.length < 2) continue;
+
+    const author = (row[0] || '').trim();
+    const year = (row[1] || '').trim();
+    const title = (row[3] || '').trim();
+    const content = (row[4] || '').trim();
+    const theme = (row[5] || '').trim();
+    const synopsis = (row[6] || '').trim();
+    const cover = (row[7] || '').trim();
+
+    if (!title && !content) continue;
+
+    const baseSlug = `${slugifyPoetryPart(title, 'puisi')}-${slugifyPoetryPart(
+      author,
+      'anonim'
+    )}`;
+    const usedCount = usedSlugs.get(baseSlug) || 0;
+    usedSlugs.set(baseSlug, usedCount + 1);
+    const slug = usedCount === 0 ? baseSlug : `${baseSlug}-${usedCount + 1}`;
+
+    items.push({
+      slug,
+      title: title || 'Puisi Tanpa Judul',
+      author,
+      year,
+      content,
+      theme,
+      synopsis,
+      cover,
+    });
+  }
+
+  return items;
+}
+
+async function fetchPoetryItemsForShare(): Promise<SheetPoetryItem[]> {
+  const now = Date.now();
+  if (cachedPoetryItems.length > 0 && now - poetryCacheTimestamp < POETRY_CACHE_DURATION) {
+    return cachedPoetryItems;
+  }
+
+  const endpoints = [
+    `https://docs.google.com/spreadsheets/d/${POETRY_SPREADSHEET_ID}/gviz/tq?tqx=out:csv&gid=${POETRY_SHEET_GID}`,
+    `https://docs.google.com/spreadsheets/d/${POETRY_SPREADSHEET_ID}/export?format=csv&gid=${POETRY_SHEET_GID}`,
+  ];
+
+  for (const endpoint of endpoints) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4500);
+      const res = await fetch(endpoint, {
+        signal: controller.signal,
+        redirect: 'follow',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        },
+      });
+      clearTimeout(timeoutId);
+
+      if (!res.ok) continue;
+      const csvText = await res.text();
+      if (!csvText || csvText.includes('<!DOCTYPE html>')) continue;
+
+      const items = buildPoetryItemsFromCsv(csvText);
+      if (items.length > 0) {
+        cachedPoetryItems = items;
+        poetryCacheTimestamp = now;
+        return items;
+      }
+    } catch (err) {
+      console.error('Error fetching poetry for share:', err);
+    }
+  }
+
+  return cachedPoetryItems;
+}
+
+function makePoetryShareSnippet(poem: SheetPoetryItem | undefined, wordLimit = 7): string {
+  const source = (poem?.synopsis || poem?.content || '').replace(/\s+/g, ' ').trim();
+  if (!source) {
+    return poem
+      ? `Puisi "${poem.title}" karya ${poem.author || 'Anonim'}.`
+      : 'Baca puisi karya guru dan siswa Korwilcam Purwodadi.';
+  }
+  const words = source.split(' ');
+  const snippet = words.slice(0, wordLimit).join(' ');
+  return words.length > wordLimit ? `${snippet}…` : snippet;
+}
+
+function resolvePoetryCoverUrl(rawCover: string, fallback: string): string {
+  const cover = (rawCover || '').trim();
+  if (!cover) return fallback;
+
+  const driveId =
+    cover.match(/\/d\/([a-zA-Z0-9_-]+)/)?.[1] ||
+    cover.match(/[?&]id=([a-zA-Z0-9_-]+)/)?.[1] ||
+    cover.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/)?.[1];
+
+  if (driveId) {
+    // Resolusi s640 cukup tajam untuk kartu pratinjau WhatsApp dan cepat diunduh crawler.
+    return `https://lh3.googleusercontent.com/d/${driveId}=s640`;
+  }
+  if (/^https?:\/\//i.test(cover)) return cover;
+  return fallback;
+}
+
+function humanizePoetrySlug(slug: string): string {
+  return (slug || '')
+    .split('-')
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
+
 const ipRequests = new Map<string, { count: number; resetTime: number }>();
 function checkRateLimit(req: any, max = 60, windowMs = 60000): boolean {
   const ip = (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').toString().split(',')[0].trim();
@@ -760,6 +924,11 @@ export default async function handler(req: any, res: any) {
       rawParam.includes('/prestasi/') ||
       rawParam.startsWith('pres-') ||
       rawParam.startsWith('prestasi-');
+
+    const isExplicitPoetry =
+      query.type === 'poetry' ||
+      rawParam.startsWith('puisi/') ||
+      rawParam.startsWith('karyaku/puisi/');
 
     const isExplicitKaryaku =
       query.type === 'karyaku' ||
@@ -1399,6 +1568,87 @@ export default async function handler(req: any, res: any) {
     <h2 style="font-size: 18px; margin-bottom: 8px; color: #0f172a;">${escapeHtml(achTitle)}</h2>
     <p style="font-size: 14px; color: #64748b; margin-bottom: 24px;">${escapeHtml(achDesc)}</p>
     <a href="${redirectUrl}" style="display: inline-block; padding: 10px 20px; background: #2563eb; color: white; border-radius: 10px; text-decoration: none; font-weight: bold; font-size: 13px;">Lihat Detail Prestasi</a>
+  </div>
+</body>
+</html>`;
+
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+      res.statusCode = 200;
+      return res.end(html);
+    }
+
+    // IF POETRY REQUEST -> Kembalikan Open Graph khusus puisi di menu Karyaku
+    if (isExplicitPoetry) {
+      const cleanSlug = rawParam
+        .replace(/^karyaku\/puisi\//, '')
+        .replace(/^puisi\//, '')
+        .replace(/^\//, '')
+        .trim();
+
+      const isUploadPage = cleanSlug === 'upload-puisi';
+      const poems = isUploadPage ? [] : await fetchPoetryItemsForShare();
+      const matchedPoem = cleanSlug ? poems.find((poem) => poem.slug === cleanSlug) : undefined;
+
+      const readableTitle = humanizePoetrySlug(cleanSlug);
+
+      let poetryTitle = 'Puisi Karyaku - Korwilcam Purwodadi';
+      let poetryDesc =
+        'Kumpulan puisi karya guru dan siswa Korwilcam Bidang Pendidikan Kecamatan Purwodadi.';
+      let redirectUrl = `${origin}/karyaku/puisi`;
+      let ogImageUrl = `${origin}/logo.png`;
+      const ogWidth = 640;
+      const ogHeight = 360;
+
+      if (cleanSlug && !isUploadPage) {
+        poetryTitle = matchedPoem
+          ? `${matchedPoem.title} - Puisi oleh ${matchedPoem.author || 'Anonim'}`
+          : `${readableTitle || 'Puisi'} - Puisi Karyaku Korwilcam Purwodadi`;
+        poetryDesc = makePoetryShareSnippet(matchedPoem);
+        ogImageUrl = resolvePoetryCoverUrl(matchedPoem?.cover || '', ogImageUrl);
+        redirectUrl = `${origin}/karyaku/puisi/${encodeURIComponent(cleanSlug)}`;
+      }
+
+      const html = `<!DOCTYPE html>
+<html lang="id" prefix="og: https://ogp.me/ns#">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(poetryTitle)}</title>
+  <meta name="description" content="${escapeHtml(poetryDesc)}">
+
+  <!-- Open Graph / Facebook / WhatsApp -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Karyaku - Korwilcam Purwodadi">
+  <meta property="og:title" content="${escapeHtml(poetryTitle)}">
+  <meta property="og:description" content="${escapeHtml(poetryDesc)}">
+  <meta property="og:image" content="${escapeHtml(ogImageUrl)}">
+  <meta property="og:image:secure_url" content="${escapeHtml(ogImageUrl)}">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="${ogWidth}">
+  <meta property="og:image:height" content="${ogHeight}">
+  <meta property="og:image:alt" content="${escapeHtml(poetryTitle)}">
+  <meta property="og:url" content="${escapeHtml(currentUrl)}">
+  <link rel="canonical" href="${escapeHtml(redirectUrl)}">
+  <link rel="image_src" href="${escapeHtml(ogImageUrl)}">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${escapeHtml(poetryTitle)}">
+  <meta name="twitter:description" content="${escapeHtml(poetryDesc)}">
+  <meta name="twitter:image" content="${escapeHtml(ogImageUrl)}">
+
+  <!-- Instant Redirect for Humans -->
+  <meta http-equiv="refresh" content="0;url=${redirectUrl}">
+  <script>
+    window.location.replace(${JSON.stringify(redirectUrl)});
+  </script>
+</head>
+<body style="font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 20px;">
+  <div style="max-width: 500px; text-align: center; background: #1e293b; padding: 32px; border-radius: 20px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5); border: 1px solid #334155;">
+    <h2 style="font-size: 20px; font-weight: bold; margin-bottom: 8px; color: #38bdf8;">${escapeHtml(poetryTitle)}</h2>
+    <p style="font-size: 14px; color: #94a3b8; margin-bottom: 24px; line-height: 1.5;">${escapeHtml(poetryDesc)}</p>
+    <a href="${redirectUrl}" style="display: inline-block; padding: 12px 24px; background: #0284c7; color: white; border-radius: 12px; text-decoration: none; font-weight: bold; font-size: 14px; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.4);">Baca Puisi Sekarang</a>
   </div>
 </body>
 </html>`;
