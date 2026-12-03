@@ -41,18 +41,20 @@ export const Navbar: React.FC = () => {
   const [servicesDropdownOpen, setServicesDropdownOpen] = useState(false);
   const [newsDropdownOpen, setNewsDropdownOpen] = useState(false);
   const [contactDropdownOpen, setContactDropdownOpen] = useState(false);
+  const [karyakuDropdownOpen, setKaryakuDropdownOpen] = useState(false);
 
   // Dynamic menu visibility checks based on Central Navigation Registry
   const profileConfig = useMemo(() => NAVIGATION_CONFIG.find(i => i.id === 'profile'), []);
   const newsConfig = useMemo(() => NAVIGATION_CONFIG.find(i => i.id === 'news'), []);
   const servicesConfig = useMemo(() => NAVIGATION_CONFIG.find(i => i.id === 'services'), []);
   const contactConfig = useMemo(() => NAVIGATION_CONFIG.find(i => i.id === 'contact'), []);
+  const karyakuConfig = useMemo(() => NAVIGATION_CONFIG.find(i => i.id === 'karyaku'), []);
 
   const isHomeVisible = isItemActive(menuVisibility, 'home');
   const isProfileVisible = profileConfig ? isParentActive(menuVisibility, profileConfig) : true;
   const isSopVisible = isItemActive(menuVisibility, 'sop-pelayanan');
   const isSchoolsVisible = isItemActive(menuVisibility, 'schools');
-  const isKaryakuVisible = isItemActive(menuVisibility, 'karyaku');
+  const isKaryakuVisible = karyakuConfig ? isParentActive(menuVisibility, karyakuConfig) : true;
   const isNewsVisible = newsConfig ? isParentActive(menuVisibility, newsConfig) : true;
   const isServicesVisible = servicesConfig ? isParentActive(menuVisibility, servicesConfig) : true;
   const isGalleryVisible = isItemActive(menuVisibility, 'gallery');
@@ -66,6 +68,7 @@ export const Navbar: React.FC = () => {
   const isProfileTabActive =
     activeTab === 'profile' || activeTab === 'nominatif' || activeTab === 'organization' || activeTab === 'purna-tugas';
   const isNewsTabActive = activeTab === 'news' || activeTab === 'achievements';
+  const isKaryakuTabActive = activeTab === 'karyaku' || activeTab === 'karyaku-puisi';
   const isServicesTabActive = activeTab === 'downloads' || activeTab.startsWith('service-');
   const isContactTabActive = activeTab === 'contact' || activeTab === 'social-media';
 
@@ -90,6 +93,8 @@ export const Navbar: React.FC = () => {
     if (!mobileMenuOpen) return;
     if (activeTab === 'profile' || activeTab === 'nominatif' || activeTab === 'organization' || activeTab === 'purna-tugas') {
       setMobileOpenSection('profile');
+    } else if (activeTab === 'karyaku' || activeTab === 'karyaku-puisi') {
+      setMobileOpenSection('karyaku');
     } else if (activeTab === 'news' || activeTab === 'achievements') {
       setMobileOpenSection('news');
     } else if (activeTab === 'downloads' || activeTab.startsWith('service-')) {
@@ -122,6 +127,7 @@ export const Navbar: React.FC = () => {
   const profileTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const newsTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const contactTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const karyakuTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Ref tracking if the dropdown was opened via deliberate touch tap (so mouseleave won't close it)
   const isTouchOpenRef = useRef<boolean>(false);
@@ -155,10 +161,10 @@ export const Navbar: React.FC = () => {
     if (newsDropdownOpen || activeTab === 'news' || activeTab === 'achievements') return 'news';
     if (servicesDropdownOpen || activeTab === 'downloads' || activeTab.startsWith('service-')) return 'services';
     if (contactDropdownOpen || activeTab === 'contact' || activeTab === 'social-media') return 'contact';
+    if (karyakuDropdownOpen || activeTab === 'karyaku' || activeTab === 'karyaku-puisi') return 'karyaku';
     if (activeTab === 'home') return 'home';
     if (activeTab === 'sop-pelayanan') return 'sop';
     if (activeTab === 'schools') return 'schools';
-    if (activeTab === 'karyaku') return 'karyaku';
     if (activeTab === 'gallery') return 'gallery';
     return null;
   })();
@@ -256,6 +262,10 @@ export const Navbar: React.FC = () => {
       clearTimeout(contactTimeoutRef.current);
       contactTimeoutRef.current = null;
     }
+    if (karyakuTimeoutRef.current) {
+      clearTimeout(karyakuTimeoutRef.current);
+      karyakuTimeoutRef.current = null;
+    }
   };
 
   const closeAllDropdowns = () => {
@@ -265,10 +275,11 @@ export const Navbar: React.FC = () => {
     setServicesDropdownOpen(false);
     setNewsDropdownOpen(false);
     setContactDropdownOpen(false);
+    setKaryakuDropdownOpen(false);
   };
 
   const toggleDropdown = (
-    menu: 'profile' | 'services' | 'news' | 'contact',
+    menu: 'profile' | 'services' | 'news' | 'contact' | 'karyaku',
     e?: React.SyntheticEvent
   ) => {
     if (e) {
@@ -291,6 +302,7 @@ export const Navbar: React.FC = () => {
       setServicesDropdownOpen(false);
       setNewsDropdownOpen(false);
       setContactDropdownOpen(false);
+      setKaryakuDropdownOpen(false);
       if (next) {
         try {
           import('../pages/OrganizationPage');
@@ -303,6 +315,7 @@ export const Navbar: React.FC = () => {
       setProfileDropdownOpen(false);
       setNewsDropdownOpen(false);
       setContactDropdownOpen(false);
+      setKaryakuDropdownOpen(false);
       if (next && typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('preload-webviews'));
       }
@@ -312,6 +325,7 @@ export const Navbar: React.FC = () => {
       setProfileDropdownOpen(false);
       setServicesDropdownOpen(false);
       setContactDropdownOpen(false);
+      setKaryakuDropdownOpen(false);
       if (next) {
         try {
           import('../pages/NewsPage');
@@ -323,11 +337,22 @@ export const Navbar: React.FC = () => {
       setProfileDropdownOpen(false);
       setServicesDropdownOpen(false);
       setNewsDropdownOpen(false);
+      setKaryakuDropdownOpen(false);
       if (next) {
         try {
           import('../pages/ContactPage');
           import('../pages/SocialMediaPage');
         } catch {}
+      }
+    } else if (menu === 'karyaku') {
+      const next = !karyakuDropdownOpen;
+      setKaryakuDropdownOpen(next);
+      setProfileDropdownOpen(false);
+      setServicesDropdownOpen(false);
+      setNewsDropdownOpen(false);
+      setContactDropdownOpen(false);
+      if (next && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('preload-webviews'));
       }
     }
   };
@@ -344,6 +369,7 @@ export const Navbar: React.FC = () => {
     setProfileDropdownOpen(false);
     setNewsDropdownOpen(false);
     setContactDropdownOpen(false);
+    setKaryakuDropdownOpen(false);
     setServicesDropdownOpen(true);
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('preload-webviews'));
@@ -364,6 +390,7 @@ export const Navbar: React.FC = () => {
     setServicesDropdownOpen(false);
     setNewsDropdownOpen(false);
     setContactDropdownOpen(false);
+    setKaryakuDropdownOpen(false);
     setProfileDropdownOpen(true);
     try {
       import('../pages/OrganizationPage');
@@ -385,6 +412,7 @@ export const Navbar: React.FC = () => {
     setProfileDropdownOpen(false);
     setServicesDropdownOpen(false);
     setContactDropdownOpen(false);
+    setKaryakuDropdownOpen(false);
     setNewsDropdownOpen(true);
     try {
       import('../pages/NewsPage');
@@ -405,6 +433,7 @@ export const Navbar: React.FC = () => {
     setProfileDropdownOpen(false);
     setServicesDropdownOpen(false);
     setNewsDropdownOpen(false);
+    setKaryakuDropdownOpen(false);
     setContactDropdownOpen(true);
     try {
       import('../pages/ContactPage');
@@ -417,6 +446,27 @@ export const Navbar: React.FC = () => {
     clearAllTimeouts();
     contactTimeoutRef.current = setTimeout(() => {
       setContactDropdownOpen(false);
+    }, 250);
+  };
+
+  const handleKaryakuEnter = () => {
+    if (isTouchOpenRef.current) return;
+    clearAllTimeouts();
+    setProfileDropdownOpen(false);
+    setServicesDropdownOpen(false);
+    setNewsDropdownOpen(false);
+    setContactDropdownOpen(false);
+    setKaryakuDropdownOpen(true);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('preload-webviews'));
+    }
+  };
+
+  const handleKaryakuLeave = () => {
+    if (isTouchOpenRef.current) return;
+    clearAllTimeouts();
+    karyakuTimeoutRef.current = setTimeout(() => {
+      setKaryakuDropdownOpen(false);
     }, 250);
   };
 
@@ -648,14 +698,64 @@ export const Navbar: React.FC = () => {
               )}
 
               {isKaryakuVisible && (
-                <button
-                  ref={(el) => { navItemRefs.current.karyaku = el; }}
-                  onClick={() => handleNavClick('karyaku', '/karyaku')}
-                  onMouseEnter={() => { handleNavHover('karyaku'); handleDirectHover(); }}
-                  className={desktopItemClass('karyaku')}
+                <div
+                  className="relative group"
+                  onMouseEnter={handleKaryakuEnter}
+                  onMouseLeave={handleKaryakuLeave}
                 >
-                  <span>Karyaku</span>
-                </button>
+                  <button
+                    ref={(el) => { navItemRefs.current.karyaku = el; }}
+                    type="button"
+                    onClick={(e) => toggleDropdown('karyaku', e)}
+                    onTouchEnd={(e) => toggleDropdown('karyaku', e)}
+                    onMouseEnter={() => handleNavHover('karyaku')}
+                    aria-expanded={karyakuDropdownOpen}
+                    aria-haspopup="true"
+                    className={desktopItemClass('karyaku', 'flex items-center gap-1')}
+                  >
+                    <span>Karyaku</span>
+                    <ChevronDown className={`w-3.5 h-3.5 xl:w-4 xl:h-4 transition-transform duration-200 ${
+                      karyakuDropdownOpen ? 'rotate-180' : ''
+                    }`} />
+                  </button>
+
+                  <div className={`absolute left-0 top-full pt-1.5 z-50 transition-all duration-150 ease-out ${
+                    karyakuDropdownOpen
+                      ? 'opacity-100 visible pointer-events-auto translate-y-0'
+                      : 'opacity-0 invisible pointer-events-none -translate-y-1'
+                  }`}>
+                    {/* Invisible hover bridge to eliminate gap */}
+                    <div className="absolute -top-3 inset-x-0 h-5 bg-transparent" />
+
+                    <div className="relative bg-white/95 rounded-xl shadow-xl border border-slate-200/80 p-1.5 space-y-1 backdrop-blur-md">
+                      {isItemActive(menuVisibility, 'karyaku.books') && (
+                        <button
+                          onClick={() => handleNavClick('karyaku', '/karyaku')}
+                          className={`w-full text-left px-3.5 py-2 text-[14px] rounded-lg transition-colors font-semibold whitespace-nowrap cursor-pointer ${
+                            activeTab === 'karyaku'
+                              ? 'bg-blue-50 text-[#1b56ce] font-bold'
+                              : 'text-slate-700 hover:text-[#1b56ce] hover:bg-blue-50/70'
+                          }`}
+                        >
+                          <span>Buku</span>
+                        </button>
+                      )}
+
+                      {isItemActive(menuVisibility, 'karyaku.poetry') && (
+                        <button
+                          onClick={() => handleNavClick('karyaku-puisi', '/karyaku/puisi')}
+                          className={`w-full text-left px-3.5 py-2 text-[14px] rounded-lg transition-colors font-semibold whitespace-nowrap cursor-pointer ${
+                            activeTab === 'karyaku-puisi'
+                              ? 'bg-blue-50 text-[#1b56ce] font-bold'
+                              : 'text-slate-700 hover:text-[#1b56ce] hover:bg-blue-50/70'
+                          }`}
+                        >
+                          <span>Puisi</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
               )}
 
               {/* Berita Dropdown */}
@@ -1123,18 +1223,62 @@ export const Navbar: React.FC = () => {
                   </button>
                 )}
 
-                {/* 5. Karyaku */}
+                {/* 5. Karyaku (accordion) */}
                 {isKaryakuVisible && (
-                  <button
-                    type="button"
-                    onClick={() => handleNavClick('karyaku', '/karyaku')}
-                    className={mobileTopItemClass(activeTab === 'karyaku')}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <BookOpen className={`w-4 h-4 ${activeTab === 'karyaku' ? 'text-sky-600' : 'text-slate-400'}`} />
-                      <span>Karyaku</span>
-                    </span>
-                  </button>
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => toggleMobileSection('karyaku')}
+                      aria-expanded={mobileOpenSection === 'karyaku'}
+                      aria-controls="mobile-submenu-karyaku"
+                      className={mobileTopItemClass(isKaryakuTabActive || mobileOpenSection === 'karyaku')}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <BookOpen className={`w-4 h-4 ${isKaryakuTabActive ? 'text-sky-600' : 'text-slate-400'}`} />
+                        <span>Karyaku</span>
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          mobileOpenSection === 'karyaku' ? 'rotate-180 text-sky-600' : 'text-slate-400'
+                        }`}
+                      />
+                    </button>
+
+                    <div
+                      id="mobile-submenu-karyaku"
+                      aria-hidden={mobileOpenSection !== 'karyaku'}
+                      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        mobileOpenSection === 'karyaku' ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <div
+                          className={`ml-4 mt-1 space-y-0.5 border-l-2 border-sky-100 pl-3 pr-1 pb-1 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                            mobileOpenSection === 'karyaku' ? 'translate-y-0' : '-translate-y-1'
+                          }`}
+                        >
+                          {isItemActive(menuVisibility, 'karyaku.books') && (
+                            <button
+                              type="button"
+                              onClick={() => handleNavClick('karyaku', '/karyaku')}
+                              className={mobileSubItemClass(activeTab === 'karyaku')}
+                            >
+                              Buku
+                            </button>
+                          )}
+                          {isItemActive(menuVisibility, 'karyaku.poetry') && (
+                            <button
+                              type="button"
+                              onClick={() => handleNavClick('karyaku-puisi', '/karyaku/puisi')}
+                              className={mobileSubItemClass(activeTab === 'karyaku-puisi')}
+                            >
+                              Puisi
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 )}
 
                 {/* 6. Berita (accordion) */}

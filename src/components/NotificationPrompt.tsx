@@ -1,10 +1,33 @@
 import React, { useState, useEffect } from 'react';
 import { Bell, X, Check, ShieldCheck } from 'lucide-react';
 
+const isPoetryUploadPath = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  return window.location.pathname.replace(/\/+$/, '') === '/karyaku/puisi/upload-puisi';
+};
+
 export const NotificationPrompt: React.FC = () => {
   const [isVisible, setIsVisible] = useState<boolean>(false);
   const [isSubscribed, setIsSubscribed] = useState<boolean>(false);
   const [isRequesting, setIsRequesting] = useState<boolean>(false);
+  const [isSuppressed, setIsSuppressed] = useState<boolean>(() => isPoetryUploadPath());
+
+  // Sembunyikan popup saat pengunjung berada di halaman form upload puisi
+  // agar tidak menutupi tombol Kirim Puisi.
+  useEffect(() => {
+    const syncSuppression = () => {
+      const suppressed = isPoetryUploadPath();
+      setIsSuppressed(suppressed);
+      if (suppressed) setIsVisible(false);
+    };
+
+    window.addEventListener('popstate', syncSuppression);
+    window.addEventListener('karyaku-route-change', syncSuppression);
+    return () => {
+      window.removeEventListener('popstate', syncSuppression);
+      window.removeEventListener('karyaku-route-change', syncSuppression);
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -47,7 +70,7 @@ export const NotificationPrompt: React.FC = () => {
     // 3. JIKA BELUM MENGIZINKAN: Tampilkan popup setelah jeda 3 detik
     // Setiap kali halaman dibuka / direload, popup akan selalu muncul sampai pengguna mengizinkan
     const timer = setTimeout(() => {
-      if (Notification.permission !== 'granted') {
+      if (!isPoetryUploadPath() && Notification.permission !== 'granted') {
         setIsVisible(true);
       }
     }, 3000);
@@ -107,8 +130,9 @@ export const NotificationPrompt: React.FC = () => {
     setIsVisible(false);
   };
 
-  // Jika tidak visible atau perangkat sudah mengizinkan notifikasi, tidak me-render apapun
-  if (!isVisible || isSubscribed) return null;
+  // Jika tidak visible, perangkat sudah mengizinkan notifikasi, atau pengunjung
+  // sedang mengisi form upload puisi, tidak me-render apapun.
+  if (isSuppressed || !isVisible || isSubscribed) return null;
 
   return (
     <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:bottom-6 z-50 max-w-sm sm:max-w-md animate-in fade-in slide-in-from-bottom-5 duration-300">

@@ -37,6 +37,7 @@ const ContactPage = React.lazy(() => import('./pages/ContactPage').then(m => ({ 
 const SocialMediaPage = React.lazy(() => import('./pages/SocialMediaPage').then(m => ({ default: m.SocialMediaPage })));
 const DataRequestPage = React.lazy(() => import('./pages/DataRequestPage').then(m => ({ default: m.DataRequestPage })));
 const WebViewPage = React.lazy(() => import('./pages/WebViewPage').then(m => ({ default: m.WebViewPage })));
+const KaryakuPuisiPage = React.lazy(() => import('./pages/KaryakuPuisiPage').then(m => ({ default: m.KaryakuPuisiPage })));
 const ServiceRequirementsPage = React.lazy(() => import('./pages/ServiceRequirementsPage').then(m => ({ default: m.ServiceRequirementsPage })));
 const ServiceRequirementDetailPage = React.lazy(() => import('./pages/ServiceRequirementDetailPage').then(m => ({ default: m.ServiceRequirementDetailPage })));
 const AdminLogin = React.lazy(() => import('./pages/admin/AdminLogin').then(m => ({ default: m.AdminLogin })));
@@ -278,6 +279,7 @@ const MainContent: React.FC = () => {
                   {activeTab === 'profile' && <ProfilePage />}
                   {activeTab === 'sop-pelayanan' && <SOPPage />}
                   {activeTab === 'schools' && <SchoolsPage />}
+                  {activeTab === 'karyaku-puisi' && <KaryakuPuisiPage />}
                   {(activeTab === 'nominatif' || activeTab === 'nominative') && <NominativePage />}
                   {activeTab === 'news' && <NewsPage />}
                   {(activeTab === 'achievements' || activeTab === 'prestasi') && <AchievementsPage />}

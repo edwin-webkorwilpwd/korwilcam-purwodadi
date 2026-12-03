@@ -120,6 +120,24 @@ export const NAVIGATION_CONFIG: NavigationItem[] = [
     description: 'Platform literasi digital, penerbitan dan etalase karya buku guru serta siswa.',
     iconName: 'BookOpen',
     defaultEnabled: true,
+    children: [
+      {
+        id: 'karyaku.books',
+        label: 'Buku',
+        path: '/karyaku',
+        tab: 'karyaku',
+        description: 'Katalog dan perpustakaan digital berisi buku karya guru serta siswa.',
+        defaultEnabled: true,
+      },
+      {
+        id: 'karyaku.poetry',
+        label: 'Puisi',
+        path: '/karyaku/puisi',
+        tab: 'karyaku-puisi',
+        description: 'Kumpulan puisi dan karya sastra guru serta siswa Korwilcam Purwodadi.',
+        defaultEnabled: true,
+      },
+    ],
   },
   {
     id: 'news',
@@ -498,10 +516,21 @@ export function checkRouteActive(
     return { isAvailable: true };
   }
 
-  // 8. Karyaku
+  // 8. Karyaku (Buku & Puisi)
+  if (
+    activeTab === 'karyaku-puisi' ||
+    cleanPath === '/karyaku/puisi' ||
+    cleanPath.startsWith('/karyaku/puisi/')
+  ) {
+    if (!isItemActive(visibility, 'karyaku') || !isItemActive(visibility, 'karyaku.poetry')) {
+      return { isAvailable: false, itemTitle: 'Puisi', itemId: 'karyaku.poetry' };
+    }
+    return { isAvailable: true };
+  }
+
   if (activeTab === 'karyaku' || cleanPath.startsWith('/karyaku')) {
-    if (!isItemActive(visibility, 'karyaku')) {
-      return { isAvailable: false, itemTitle: 'Karyaku', itemId: 'karyaku' };
+    if (!isItemActive(visibility, 'karyaku') || !isItemActive(visibility, 'karyaku.books')) {
+      return { isAvailable: false, itemTitle: 'Karyaku', itemId: 'karyaku.books' };
     }
     return { isAvailable: true };
   }

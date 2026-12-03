@@ -28,6 +28,7 @@ export const WebViewPage: React.FC<WebViewPageProps> = ({
   const getInitialIframeUrl = () => {
     if (!isKaryaku || typeof window === 'undefined') return url;
     if (!window.location.pathname.startsWith('/karyaku')) return url;
+    if (window.location.pathname === '/karyaku/puisi' || window.location.pathname.startsWith('/karyaku/puisi/')) return url;
     const routeInfo = parseKaryakuPath(window.location.pathname);
     const sep = url.includes('?') ? '&' : '?';
     if (routeInfo.view === 'reader' && (routeInfo.bookTitleSlug || routeInfo.username)) {
@@ -48,6 +49,7 @@ export const WebViewPage: React.FC<WebViewPageProps> = ({
   const syncKaryakuView = useCallback(() => {
     if (!isKaryaku || typeof window === 'undefined') return;
     if (!window.location.pathname.startsWith('/karyaku')) return;
+    if (window.location.pathname === '/karyaku/puisi' || window.location.pathname.startsWith('/karyaku/puisi/')) return;
 
     const routeInfo = parseKaryakuPath(window.location.pathname);
 

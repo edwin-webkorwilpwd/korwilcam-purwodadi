@@ -2442,6 +2442,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     'sop-pelayanan': { path: '/sop-pelayanan', title: 'SOP Pelayanan - Korwilcam Purwodadi' },
     'schools': { path: '/sekolah', title: 'Daftar Sekolah SD, TK & KB - Korwilcam Purwodadi' },
     'karyaku': { path: '/karyaku', title: 'Karyaku - Korwilcam Purwodadi' },
+    'karyaku-puisi': { path: '/karyaku/puisi', title: 'Puisi - Karyaku Korwilcam Purwodadi' },
     'nominatif': { path: '/profil#nominatif', title: 'Daftar Nominatif Guru - Korwilcam Purwodadi' },
     'nominative': { path: '/profil#nominatif', title: 'Daftar Nominatif Guru - Korwilcam Purwodadi' },
     'news': { path: '/berita', title: 'Warta & Informasi Terkini - Korwilcam Purwodadi' },
@@ -2538,10 +2539,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (prevHash !== newHash) {
         window.dispatchEvent(new Event('hashchange'));
       }
-      if (tab === 'karyaku') {
+      if (tab === 'karyaku' || tab === 'karyaku-puisi') {
         window.dispatchEvent(new CustomEvent('karyaku-route-change', { detail: { path: targetPath } }));
       }
-    } else if (tab === 'karyaku') {
+    } else if (tab === 'karyaku' || tab === 'karyaku-puisi') {
       window.dispatchEvent(new CustomEvent('karyaku-route-change', { detail: { path: targetPath } }));
     }
     document.title = targetTitle;
@@ -3680,6 +3681,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setActiveTabState('nominatif');
         setSelectedOrganizationSlugState(null);
         document.title = TAB_ROUTES['nominatif']?.title || 'Daftar Nominatif Guru - Korwilcam Purwodadi';
+      } else if (rawPath === '/karyaku/puisi' || rawPath.startsWith('/karyaku/puisi/')) {
+        setActiveTabState('karyaku-puisi');
+        setSelectedOrganizationSlugState(null);
+        setSelectedNewsState(null);
+        setSelectedAnnouncementState(null);
+        setSelectedGalleryState(null);
+        setSelectedDocumentState(null);
+        setSelectedSchoolState(null);
+        setSelectedServiceRequirementState(null);
+        // Untuk tautan detail /karyaku/puisi/<slug>, judul dokumen diatur oleh
+        // KaryakuPuisiPage setelah data puisi selesai dimuat. Ini mencegah efek
+        // sinkronisasi data lain menimpa judul detail puisi.
+        if (rawPath === '/karyaku/puisi' || rawPath === '/karyaku/puisi/') {
+          document.title = TAB_ROUTES['karyaku-puisi']?.title || 'Puisi - Karyaku Korwilcam Purwodadi';
+        }
       } else if (rawPath === '/karyaku' || rawPath.startsWith('/karyaku')) {
         setActiveTabState('karyaku');
         setSelectedOrganizationSlugState(null);
