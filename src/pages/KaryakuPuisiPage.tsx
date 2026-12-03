@@ -217,6 +217,7 @@ export const KaryakuPuisiPage: React.FC = () => {
   const [submitError, setSubmitError] = useState('');
   const [submittedPoetry, setSubmittedPoetry] = useState<PoetrySubmitPayload | null>(null);
   const [coverPreviewError, setCoverPreviewError] = useState(false);
+  const [isCoverZoomed, setIsCoverZoomed] = useState(false);
   const formOpenedAtRef = useRef<number>(Date.now());
   const submitErrorRef = useRef<HTMLDivElement | null>(null);
   const gasConfigured = useMemo(() => Boolean(getPoetryWebAppUrl()), []);
@@ -343,6 +344,21 @@ export const KaryakuPuisiPage: React.FC = () => {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, [selectedPoetry?.id]);
+
+  // Tutup pratinjau gambar sampul saat berpindah puisi.
+  useEffect(() => {
+    setIsCoverZoomed(false);
+  }, [selectedPoetry?.id]);
+
+  // Tutup lightbox gambar sampul dengan tombol Escape.
+  useEffect(() => {
+    if (!isCoverZoomed) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsCoverZoomed(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isCoverZoomed]);
 
   const openPoetry = (item: PoetryItem) => {
     const slug = slugMap.get(item.id) || createPoetrySlug(item.title, item.author);
@@ -876,7 +892,35 @@ export const KaryakuPuisiPage: React.FC = () => {
               <div className="mt-5 grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)] gap-6 lg:gap-8">
                 {/* Cover, identitas penulis & sinopsis */}
                 <div className="space-y-4">
-                  <div className="relative rounded-2xl overflow-hidden border border-slate-200 shadow-md shadow-blue-900/5 group">
+                  <div
+                    role={selectedPoetry.cover ? 'button' : undefined}
+                    tabIndex={selectedPoetry.cover ? 0 : undefined}
+                    onClick={() => {
+                      if (selectedPoetry.cover) setIsCoverZoomed(true);
+                    }}
+                    onKeyDown={(event) => {
+                      if (
+                        selectedPoetry.cover &&
+                        (event.key === 'Enter' || event.key === ' ')
+                      ) {
+                        event.preventDefault();
+                        setIsCoverZoomed(true);
+                      }
+                    }}
+                    title={
+                      selectedPoetry.cover ? 'Klik untuk memperbesar gambar sampul' : undefined
+                    }
+                    aria-label={
+                      selectedPoetry.cover
+                        ? `Perbesar gambar sampul puisi ${selectedPoetry.title}`
+                        : undefined
+                    }
+                    className={`group relative overflow-hidden rounded-2xl border border-slate-200 shadow-md shadow-blue-900/5 focus:outline-hidden ${
+                      selectedPoetry.cover
+                        ? 'cursor-zoom-in focus:ring-2 focus:ring-blue-500/40'
+                        : ''
+                    }`}
+                  >
                     <PoetryCover item={selectedPoetry} className="w-full aspect-[16/9]" />
                   </div>
 
@@ -1353,6 +1397,70 @@ export const KaryakuPuisiPage: React.FC = () => {
           )}
         </div>
       </section>
+
+      {/* Lightbox / Modal Perbesar Gambar Sampul Puisi */}
+      {isCoverZoomed && selectedPoetry?.cover && (
+        <div
+          className="fixed inset-0 z-[100] flex flex-col justify-between bg-black/90 p-4 backdrop-blur-md animate-in fade-in duration-200 sm:p-6"
+          onClick={() => setIsCoverZoomed(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Gambar sampul puisi ${selectedPoetry.title}`}
+        >
+          {/* Top Bar Lightbox */}
+          <div
+            className="z-10 flex w-full items-center justify-between gap-4 border-b border-white/10 pb-3 text-white"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="min-w-0 pr-4">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-amber-400">
+                Gambar Sampul Puisi
+              </span>
+              <h4 className="truncate text-sm font-bold text-slate-100 sm:text-base">
+                {selectedPoetry.title}
+              </h4>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsCoverZoomed(false)}
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+              title="Tutup (Esc)"
+              aria-label="Tutup pratinjau gambar"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          {/* Center Enlarged Image */}
+          <div
+            className="flex flex-1 items-center justify-center overflow-hidden p-2 sm:p-4"
+            onClick={() => setIsCoverZoomed(false)}
+          >
+            <img
+              src={
+                formatGoogleDriveImageUrl(selectedPoetry.cover, 2400) || selectedPoetry.cover
+              }
+              alt={`Sampul puisi ${selectedPoetry.title}`}
+              referrerPolicy="no-referrer"
+              className="max-h-[82vh] max-w-full select-none rounded-xl object-contain shadow-2xl sm:rounded-2xl"
+              onClick={(event) => event.stopPropagation()}
+            />
+          </div>
+
+          {/* Bottom Hint */}
+          <div
+            className="py-1 text-center text-xs text-white/60"
+            onClick={(event) => event.stopPropagation()}
+          >
+            Klik di mana saja atau tekan{' '}
+            <kbd className="rounded bg-white/20 px-1.5 py-0.5 font-mono text-[10px] text-white">
+              Esc
+            </kbd>{' '}
+            untuk menutup
+          </div>
+        </div>
+      )}
     </div>
   );
 };
