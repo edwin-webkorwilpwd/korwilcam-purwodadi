@@ -12,7 +12,7 @@ import {
   ArrowRight,
   X
 } from 'lucide-react';
-import { getDocumentDetailPath } from '../lib/documentHelper';
+import { getDocumentDetailPath, parseDocumentDate } from '../lib/documentHelper';
 import { CurvedHeaderArch } from '../components/CurvedHeaderArch';
 
 export const DownloadsPage: React.FC = () => {
@@ -22,7 +22,17 @@ export const DownloadsPage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
 
   const filteredDocs = useMemo(() => {
-    return documents.filter((doc) => {
+    // Urutkan dokumen berdasarkan kolom G ("date") secara menurun:
+    // dokumen terbaru tampil paling atas, dokumen terlama paling bawah.
+    const originalIndex = new Map(documents.map((doc, index) => [doc, index]));
+    const sortedDocs = [...documents].sort((a, b) => {
+      const dateDiff = parseDocumentDate(b.date) - parseDocumentDate(a.date);
+      if (dateDiff !== 0) return dateDiff;
+      // Jika tanggal sama / tidak terbaca, pertahankan urutan asli spreadsheet.
+      return (originalIndex.get(a) ?? 0) - (originalIndex.get(b) ?? 0);
+    });
+
+    return sortedDocs.filter((doc) => {
       const matchSearch =
         doc.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         doc.description.toLowerCase().includes(searchQuery.toLowerCase());

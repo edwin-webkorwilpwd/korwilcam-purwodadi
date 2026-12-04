@@ -102,7 +102,8 @@ export function mapRowToDocument(row: any[], index: number = 0): DocumentDownloa
 
   const fileSize = String(row[4] || '1 MB').trim();
   const downloadCount = Number(row[5]) || 0;
-  const date = String(row[6] || new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })).trim();
+  // Kolom G ("date") dipakai apa adanya untuk pengurutan; kosong berarti tanggal tidak diketahui.
+  const date = String(row[6] || '').trim();
   const description = String(row[7] || `Berkas dokumen resmi: ${title}`).trim();
   const downloadUrl = String(row[8] || '#').trim();
 
