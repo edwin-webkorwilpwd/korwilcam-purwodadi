@@ -15,7 +15,7 @@ import {
 import { getGoogleDriveCandidates } from '../../lib/driveHelper';
 import { checkRateLimit } from '../../lib/rateLimiter';
 
-const BACKGROUND_DRIVE_URL = 'https://drive.google.com/file/d/1lmJrDPTE_RVGmfmzI-dpZQ1H3k0Qd7Rz/view?usp=drive_link';
+const BACKGROUND_DRIVE_URL = 'https://drive.google.com/file/d/1s3SNy87wx-smbnsbIxSrFkxkpxMKRO5B/view?usp=sharing';
 
 export const AdminLogin: React.FC = () => {
   const { login, setActiveTab, isAuthenticated, currentUser, logout, showToast } = useApp();
@@ -74,7 +74,7 @@ export const AdminLogin: React.FC = () => {
         <img
           key={currentBgSrc}
           src={currentBgSrc}
-          alt="Latar Belakang Bledug Kuwu Grobogan"
+          alt="Latar Belakang Simpang Lima Purwodadi Grobogan"
           referrerPolicy="no-referrer"
           crossOrigin="anonymous"
           onError={handleBgError}
@@ -97,14 +97,6 @@ export const AdminLogin: React.FC = () => {
           <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
           <span>Kembali ke Website Publik</span>
         </button>
-
-        <div className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-900/80 backdrop-blur-md border border-white/10 text-[11px] font-semibold text-emerald-300 shadow-lg">
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-          </span>
-          <span>Sistem Informasi Terenkripsi</span>
-        </div>
       </header>
 
       {/* Center Content / Form Card */}
@@ -159,7 +151,7 @@ export const AdminLogin: React.FC = () => {
         )}
 
         {/* Main Login Glass Card */}
-        <div className="bg-slate-900/85 sm:bg-slate-900/80 backdrop-blur-2xl rounded-3xl p-6 sm:p-8 shadow-2xl border border-white/15 space-y-6">
+        <div className="bg-slate-900/15 backdrop-blur-[2px] rounded-3xl p-6 sm:p-8 shadow-2xl border border-white/25 ring-1 ring-white/10 space-y-6">
           
           {/* Header Brand */}
           <div className="text-center space-y-3">
@@ -176,16 +168,9 @@ export const AdminLogin: React.FC = () => {
               <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight leading-tight">
                 KORWILCAM PURWODADI
               </h1>
-              <p className="text-xs text-blue-300/90 font-medium">
+              <p className="text-xs text-white font-medium">
                 Dinas Pendidikan Kabupaten Grobogan
               </p>
-            </div>
-
-            <div className="pt-1 flex items-center justify-center">
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-blue-600/20 text-blue-300 text-xs font-bold border border-blue-400/30 shadow-sm">
-                <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
-                <span>Masuk ke Panel Pengelola</span>
-              </span>
             </div>
           </div>
 
@@ -205,7 +190,7 @@ export const AdminLogin: React.FC = () => {
                   placeholder="Masukkan username"
                   aria-label="Username Petugas"
                   autoComplete="username"
-                  className="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-950/60 border border-white/15 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-400 transition-all font-medium"
+                  className="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-950/70 border border-white/20 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-400 transition-all font-medium"
                 />
               </div>
             </div>
@@ -224,7 +209,7 @@ export const AdminLogin: React.FC = () => {
                   placeholder="••••••••"
                   aria-label="Kata Sandi"
                   autoComplete="current-password"
-                  className="w-full pl-10 pr-11 py-3 rounded-xl bg-slate-950/60 border border-white/15 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-400 transition-all font-medium"
+                  className="w-full pl-10 pr-11 py-3 rounded-xl bg-slate-950/70 border border-white/20 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-400 transition-all font-medium"
                 />
                 <button
                   type="button"
@@ -265,11 +250,8 @@ export const AdminLogin: React.FC = () => {
       <footer className="relative z-10 w-full flex flex-col sm:flex-row items-center justify-between gap-3 text-center text-xs text-slate-400 pt-4">
         <div className="flex items-center gap-1.5 text-[11px] text-slate-200 bg-black/50 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/15 shadow-md">
           <MapPin className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-          <span>Latar: Objek Wisata Bledug Kuwu • Grobogan, Jawa Tengah</span>
+          <span>Latar: Simpang Lima Purwodadi • Grobogan, Jawa Tengah</span>
         </div>
-        <p className="text-[11px] text-slate-300/80 bg-black/40 backdrop-blur-md px-3 py-1 rounded-full border border-white/10">
-          Sistem Keamanan & Otentikasi Petugas Korwilcam Purwodadi © 2026
-        </p>
       </footer>
 
     </div>
