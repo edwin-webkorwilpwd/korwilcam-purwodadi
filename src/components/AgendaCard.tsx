@@ -1,307 +1,268 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AulaAgendaBooking } from '../types';
 import { formatIndonesianDate } from '../services/googleSheetService';
 import { 
-  Tag, 
+  CalendarDays, 
   CheckCircle2, 
   XCircle, 
   Clock, 
   Calendar, 
   User, 
   Building, 
-  MapPin 
+  MapPin,
+  ArrowRight,
+  X
 } from 'lucide-react';
-
-// 1. Watermark Ilustrasi Dokumen Sertifikat / Toga
-const AgendaWatermarkCert: React.FC = () => (
-  <svg
-    viewBox="0 0 100 90"
-    className="w-18 h-16 sm:w-20 sm:h-18 pointer-events-none select-none drop-shadow-sm"
-    fill="none"
-  >
-    {/* Soft cloud backdrop */}
-    <ellipse cx="60" cy="55" rx="32" ry="22" fill="#e0f2fe" opacity="0.6" />
-    <ellipse cx="38" cy="62" rx="20" ry="14" fill="#bae6fd" opacity="0.4" />
-    
-    {/* Document sheet */}
-    <rect x="42" y="24" width="44" height="52" rx="8" fill="#ffffff" stroke="#93c5fd" strokeWidth="2" />
-    <rect x="42" y="24" width="44" height="52" rx="8" fill="url(#certGrad)" opacity="0.25" />
-    
-    {/* Document lines */}
-    <line x1="50" y1="50" x2="78" y2="50" stroke="#3b82f6" strokeWidth="2.5" strokeLinecap="round" opacity="0.7" />
-    <line x1="50" y1="58" x2="74" y2="58" stroke="#60a5fa" strokeWidth="2.5" strokeLinecap="round" opacity="0.7" />
-    <line x1="50" y1="66" x2="70" y2="66" stroke="#93c5fd" strokeWidth="2.5" strokeLinecap="round" opacity="0.7" />
-
-    {/* Graduation Cap on top */}
-    <polygon points="64,12 86,22 64,30 42,22" fill="#2563eb" />
-    <path d="M50 25 V31 C50 35 78 35 78 31 V25" fill="#1d4ed8" />
-    <path d="M64 22 L45 28 V36" stroke="#0284c7" strokeWidth="1.8" strokeLinecap="round" />
-    <circle cx="45" cy="37" r="2" fill="#0284c7" />
-
-    <defs>
-      <linearGradient id="certGrad" x1="0%" y1="0%" x2="1" y2="1">
-        <stop offset="0%" stopColor="#38bdf8" />
-        <stop offset="100%" stopColor="#2563eb" />
-      </linearGradient>
-    </defs>
-  </svg>
-);
-
-// 2. Watermark Ilustrasi Dokumen Berkas & Diagram
-const AgendaWatermarkDoc: React.FC = () => (
-  <svg
-    viewBox="0 0 100 90"
-    className="w-18 h-16 sm:w-20 sm:h-18 pointer-events-none select-none drop-shadow-sm"
-    fill="none"
-  >
-    {/* Soft cloud backdrop */}
-    <ellipse cx="50" cy="55" rx="34" ry="24" fill="#e0f2fe" opacity="0.6" />
-    
-    {/* Back document */}
-    <rect x="42" y="16" width="40" height="50" rx="8" fill="#93c5fd" opacity="0.5" transform="rotate(-6 42 16)" />
-    
-    {/* Front document */}
-    <rect x="44" y="20" width="42" height="52" rx="8" fill="#ffffff" stroke="#60a5fa" strokeWidth="2" />
-    <rect x="44" y="20" width="42" height="52" rx="8" fill="url(#docGrad)" opacity="0.15" />
-    
-    {/* Document lines */}
-    <line x1="52" y1="34" x2="76" y2="34" stroke="#3b82f6" strokeWidth="2.5" strokeLinecap="round" opacity="0.8" />
-    <line x1="52" y1="42" x2="72" y2="42" stroke="#60a5fa" strokeWidth="2.5" strokeLinecap="round" opacity="0.8" />
-    <line x1="52" y1="50" x2="68" y2="50" stroke="#93c5fd" strokeWidth="2.5" strokeLinecap="round" opacity="0.8" />
-
-    {/* Small Analytics Badge */}
-    <rect x="64" y="52" width="22" height="20" rx="6" fill="#2563eb" />
-    <rect x="68" y="63" width="3" height="6" rx="1" fill="#ffffff" />
-    <rect x="73" y="59" width="3" height="10" rx="1" fill="#ffffff" />
-    <rect x="78" y="56" width="3" height="13" rx="1" fill="#ffffff" />
-
-    <defs>
-      <linearGradient id="docGrad" x1="0%" y1="0%" x2="1" y2="1">
-        <stop offset="0%" stopColor="#38bdf8" />
-        <stop offset="100%" stopColor="#1d4ed8" />
-      </linearGradient>
-    </defs>
-  </svg>
-);
-
-// 3. Watermark Ilustrasi Gedung Sekolah / Aula
-const AgendaWatermarkBuilding: React.FC = () => (
-  <svg
-    viewBox="0 0 100 90"
-    className="w-18 h-16 sm:w-20 sm:h-18 pointer-events-none select-none drop-shadow-sm"
-    fill="none"
-  >
-    {/* Soft cloud / shrubs backdrop */}
-    <ellipse cx="34" cy="58" rx="16" ry="14" fill="#bae6fd" opacity="0.5" />
-    <ellipse cx="80" cy="58" rx="16" ry="14" fill="#93c5fd" opacity="0.5" />
-    <ellipse cx="56" cy="62" rx="34" ry="20" fill="#e0f2fe" opacity="0.6" />
-
-    {/* Flag on roof */}
-    <line x1="58" y1="12" x2="58" y2="24" stroke="#0284c7" strokeWidth="1.8" />
-    <path d="M58 13 C64 11 68 15 74 13 L74 18 C68 20 64 16 58 17 Z" fill="#2563eb" />
-
-    {/* Triangular Roof */}
-    <polygon points="58,22 40,34 76,34" fill="#2563eb" />
-    
-    {/* Main Building Wall */}
-    <rect x="42" y="34" width="32" height="34" rx="4" fill="#ffffff" stroke="#60a5fa" strokeWidth="1.8" />
-    <rect x="42" y="34" width="32" height="34" rx="4" fill="url(#bldgGrad)" opacity="0.2" />
-
-    {/* Windows & Door */}
-    <rect x="46" y="40" width="6" height="7" rx="1.5" fill="#3b82f6" />
-    <rect x="64" y="40" width="6" height="7" rx="1.5" fill="#3b82f6" />
-    <path d="M54 68 V54 C54 52 56 50 58 50 C60 50 62 52 62 54 V68" fill="#1d4ed8" />
-
-    <defs>
-      <linearGradient id="bldgGrad" x1="0%" y1="0%" x2="1" y2="1">
-        <stop offset="0%" stopColor="#38bdf8" />
-        <stop offset="100%" stopColor="#1d4ed8" />
-      </linearGradient>
-    </defs>
-  </svg>
-);
 
 export interface AgendaCardProps {
   agenda: AulaAgendaBooking;
   index?: number;
 }
 
-export const AgendaCard: React.FC<AgendaCardProps> = ({ agenda, index = 0 }) => {
-  // Rotasi watermark berdasarkan urutan atau isi acara
-  const WatermarkComponent = 
-    index % 3 === 0 ? AgendaWatermarkCert :
-    index % 3 === 1 ? AgendaWatermarkDoc : 
-    AgendaWatermarkBuilding;
+const MetaItem: React.FC<{
+  icon: React.ReactNode;
+  title?: string;
+  children: React.ReactNode;
+}> = ({ icon, title, children }) => (
+  <div className="flex min-w-0 items-start gap-1.5" title={title}>
+    <span className="mt-px shrink-0 text-blue-700">{icon}</span>
+    <span className="min-w-0 text-[11px] font-semibold leading-snug text-slate-700">
+      {children}
+    </span>
+  </div>
+);
+
+export const AgendaCard: React.FC<AgendaCardProps> = ({ agenda }) => {
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
 
   const isApproved = agenda.statusPersetujuan?.toLowerCase() === 'disetujui';
   const isRejected = agenda.statusPersetujuan?.toLowerCase() === 'ditolak';
 
+  const statusClass = isApproved
+    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+    : isRejected
+    ? 'border-rose-200 bg-rose-50 text-rose-700'
+    : 'border-amber-200 bg-amber-50 text-amber-700';
+
+  const fullDate = formatIndonesianDate(agenda.tanggalPenggunaan);
+  const hasNip = Boolean(agenda.nip && agenda.nip !== '-' && agenda.nip.length > 2);
+  const createdAt = agenda.timestamp ? agenda.timestamp.split(' ')[0] : '';
+
+  // Kunci scroll halaman & tutup dengan Esc saat modal detail terbuka.
+  useEffect(() => {
+    if (!isDetailOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsDetailOpen(false);
+    };
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isDetailOpen]);
+
   return (
-    <div className="group relative bg-white rounded-2xl sm:rounded-[22px] p-5 sm:p-6 border border-blue-100/90 shadow-md shadow-slate-200/60 hover:shadow-xl hover:shadow-blue-500/10 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden space-y-3.5">
-      {/* Top-Left Blue Wave */}
-      <svg
-        className="absolute top-0 left-0 w-28 h-20 pointer-events-none select-none z-0"
-        viewBox="0 0 120 80"
-        fill="none"
-      >
-        <path
-          d="M0 0 H110 C85 8 60 25 38 45 C20 62 8 75 0 80 Z"
-          fill="url(#agendaTopLeftWave)"
+    <>
+      <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-blue-200/80 bg-white shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-blue-400/80 hover:shadow-lg hover:shadow-blue-500/10">
+        {/* Garis aksen biru di tepi atas */}
+        <span
+          className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-blue-700 via-blue-500 to-sky-400"
+          aria-hidden="true"
         />
-        <defs>
-          <linearGradient id="agendaTopLeftWave" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#0284c7" />
-            <stop offset="60%" stopColor="#2563eb" />
-            <stop offset="100%" stopColor="#38bdf8" />
-          </linearGradient>
-        </defs>
-      </svg>
 
-      {/* Bottom-Left Blue Wave */}
-      <svg
-        className="absolute bottom-0 left-0 w-28 h-16 pointer-events-none select-none z-0"
-        viewBox="0 0 120 70"
-        fill="none"
-      >
-        <path
-          d="M0 70 L0 15 C15 15 35 25 55 45 C70 58 85 68 110 70 Z"
-          fill="url(#agendaBottomLeftWave)"
-        />
-        <defs>
-          <linearGradient id="agendaBottomLeftWave" x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#0284c7" />
-            <stop offset="50%" stopColor="#2563eb" />
-            <stop offset="100%" stopColor="#38bdf8" />
-          </linearGradient>
-        </defs>
-      </svg>
-
-      <div className="space-y-3 relative z-10">
-        {/* Top Badges Row */}
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          {/* Category Pill */}
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200/80 shadow-2xs">
-            <Tag className="w-3.5 h-3.5 text-blue-600" />
-            <span>{agenda.kategori || 'Rapat Dinas'}</span>
-          </span>
-
-          {/* Status Persetujuan Pill */}
-          <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shadow-2xs ${
-            isApproved
-              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
-              : isRejected
-              ? 'bg-rose-50 text-rose-700 border border-rose-200/80'
-              : 'bg-amber-50 text-amber-700 border border-amber-200/80'
-          }`}>
-            {isApproved ? (
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-            ) : isRejected ? (
-              <XCircle className="w-3.5 h-3.5 text-rose-600" />
-            ) : (
-              <Clock className="w-3.5 h-3.5 text-amber-600" />
-            )}
-            <span>{agenda.statusPersetujuan || 'Disetujui'}</span>
-          </span>
-        </div>
-
-        {/* Middle Row: Title + Watermark Illustration */}
-        <div className="flex items-center justify-between gap-3 pt-1">
-          <div className="min-w-0 flex-1">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block mb-0.5">
-              Keterangan / Keperluan
+        <div className="relative space-y-2.5 p-4 pb-2">
+          {/* Badge kategori & status */}
+          <div className="flex items-start justify-between gap-2">
+            <span className="inline-flex min-w-0 items-center gap-1.5 rounded-lg bg-gradient-to-br from-blue-700 to-blue-600 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm">
+              <CalendarDays className="h-3 w-3 shrink-0" />
+              <span className="truncate">{agenda.kategori || 'Rapat Dinas'}</span>
             </span>
-            <h4 className="text-base sm:text-lg font-black text-slate-900 group-hover:text-blue-700 transition-colors leading-snug truncate">
-              {agenda.keterangan}
-            </h4>
-          </div>
-          <div className="shrink-0 transition-transform duration-300 group-hover:scale-105">
-            <WatermarkComponent />
-          </div>
-        </div>
 
-        {/* Parameters Box */}
-        <div className="bg-slate-50/80 rounded-2xl p-3.5 sm:p-4 border border-slate-100/90 space-y-3">
-          {/* Two-Column Grid: Tanggal & Jam */}
-          <div className="grid grid-cols-2 gap-3 pb-2.5 border-b border-slate-200/60">
-            {/* Tanggal Penggunaan */}
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-xl bg-blue-100/80 text-blue-600 flex items-center justify-center shrink-0">
-                <Calendar className="w-3.5 h-3.5" />
-              </div>
-              <div className="min-w-0">
-                <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block leading-tight">
-                  Tanggal Penggunaan
-                </span>
-                <span className="font-bold text-slate-800 text-xs truncate block">
-                  {formatIndonesianDate(agenda.tanggalPenggunaan)}
-                </span>
-              </div>
-            </div>
-
-            {/* Jam Pemakaian */}
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-full bg-blue-100/80 text-blue-600 flex items-center justify-center shrink-0">
-                <Clock className="w-3.5 h-3.5" />
-              </div>
-              <div className="min-w-0">
-                <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block leading-tight">
-                  Jam Pemakaian
-                </span>
-                <span className="font-bold text-slate-800 text-xs truncate block">
-                  {agenda.jamPemakaian} WIB
-                </span>
-              </div>
-            </div>
+            <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${statusClass}`}>
+              {isApproved ? (
+                <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+              ) : isRejected ? (
+                <XCircle className="h-3 w-3 text-rose-600" />
+              ) : (
+                <Clock className="h-3 w-3 text-amber-600" />
+              )}
+              <span>{agenda.statusPersetujuan || 'Disetujui'}</span>
+            </span>
           </div>
 
-          {/* Nama PJ */}
-          <div className="flex items-start gap-2.5">
-            <div className="w-7 h-7 rounded-xl bg-purple-100/80 text-purple-600 flex items-center justify-center shrink-0 mt-0.5">
-              <User className="w-3.5 h-3.5" />
+          {/* Judul kegiatan */}
+          <h4
+            className="line-clamp-2 text-[15px] font-extrabold leading-snug text-slate-900 transition-colors duration-200 group-hover:text-blue-700"
+            title={agenda.keterangan}
+          >
+            {agenda.keterangan}
+          </h4>
+
+          {/* Grid informasi: kiri tanggal/PJ/instansi, kanan jam/lokasi */}
+          <div className="grid grid-cols-2 gap-0 border-t border-slate-100 pt-2.5">
+            <div className="space-y-1.5 border-r border-slate-200/80 pr-3">
+              <MetaItem icon={<Calendar className="h-3.5 w-3.5" />} title={fullDate}>
+                <span className="line-clamp-2">{fullDate}</span>
+              </MetaItem>
+
+              <MetaItem
+                icon={<User className="h-3.5 w-3.5" />}
+                title={hasNip ? `${agenda.namaPJ} • NIP ${agenda.nip}` : agenda.namaPJ}
+              >
+                <span className="line-clamp-2">{agenda.namaPJ}</span>
+                {hasNip && (
+                  <span className="ml-1 text-[10px] font-medium text-slate-400">
+                    • NIP {agenda.nip}
+                  </span>
+                )}
+              </MetaItem>
+
+              <MetaItem icon={<Building className="h-3.5 w-3.5" />} title={agenda.organisasi}>
+                <span className="line-clamp-2">{agenda.organisasi}</span>
+              </MetaItem>
             </div>
-            <div className="min-w-0 flex-1">
-              <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block leading-tight">
-                Nama PJ (Penanggung Jawab)
-              </span>
-              <span className="font-bold text-slate-900 text-xs block truncate">
-                {agenda.namaPJ}
-              </span>
-              {agenda.nip && agenda.nip !== '-' && agenda.nip.length > 2 && (
-                <span className="text-[9px] font-mono text-slate-400 block mt-0.5">
-                  NIP : {agenda.nip}
-                </span>
+
+            <div className="space-y-1.5 pl-3">
+              <MetaItem icon={<Clock className="h-3.5 w-3.5" />} title={`${agenda.jamPemakaian} WIB`}>
+                <span>{agenda.jamPemakaian} WIB</span>
+              </MetaItem>
+
+              <MetaItem icon={<MapPin className="h-3.5 w-3.5" />} title="Aula Utama Kantor Korwilcam">
+                <span className="line-clamp-2">Aula Utama Kantor Korwilcam</span>
+              </MetaItem>
+
+              {createdAt && (
+                <div className="pl-[22px] text-[10px] font-medium text-slate-400">
+                  Dibuat {createdAt}
+                </div>
               )}
             </div>
           </div>
-
-          {/* Organisasi / Instansi */}
-          <div className="flex items-start gap-2.5">
-            <div className="w-7 h-7 rounded-xl bg-emerald-100/80 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
-              <Building className="w-3.5 h-3.5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block leading-tight">
-                Organisasi / Instansi
-              </span>
-              <span className="font-bold text-slate-800 text-xs block truncate">
-                {agenda.organisasi}
-              </span>
-            </div>
-          </div>
         </div>
+
+        {/* Footer bersih: label ringan di kiri, tombol Selengkapnya di kanan */}
+        <div className="relative mt-auto flex items-center justify-between gap-3 border-t border-slate-100 bg-gradient-to-r from-blue-50/60 via-white to-amber-50/50 px-4 py-2.5">
+          <span className="flex min-w-0 items-center gap-1.5 text-[10px] font-semibold text-slate-500">
+            <CalendarDays className="h-3 w-3 shrink-0 text-blue-600" />
+            <span className="truncate">Agenda Aula Korwilcam</span>
+          </span>
+
+          <button
+            type="button"
+            onClick={() => setIsDetailOpen(true)}
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 to-yellow-400 px-3.5 py-1.5 text-[11px] font-extrabold text-slate-900 shadow-md shadow-amber-500/20 transition-all duration-200 hover:from-amber-300 hover:to-yellow-300 hover:shadow-lg active:scale-95"
+            aria-label={`Lihat detail agenda ${agenda.keterangan}`}
+          >
+            <span>Selengkapnya</span>
+            <ArrowRight className="h-3 w-3" />
+          </button>
+        </div>
+
+        {/* Garis aksen biru-kuning penuh di dasar kartu (mengikuti sudut kartu) */}
+        <span
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-gradient-to-r from-blue-700 via-blue-500 to-amber-400"
+          aria-hidden="true"
+        />
       </div>
 
-      {/* Footer: Lokasi & Tanggal Dibuat */}
-      <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600 relative z-10">
-        <div className="flex items-center gap-1.5 font-medium text-slate-600">
-          <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-          <span className="truncate">Aula Utama Kantor Korwilcam</span>
-        </div>
-        <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-medium shrink-0">
-          <Calendar className="w-3.5 h-3.5 text-blue-500" />
-          <span>{agenda.timestamp ? agenda.timestamp.split(' ')[0] : ''}</span>
-        </div>
-      </div>
-    </div>
+      {/* Modal detail agenda */}
+      {isDetailOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/60 backdrop-blur-sm sm:items-center sm:p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Detail agenda ${agenda.keterangan}`}
+            onClick={() => setIsDetailOpen(false)}
+          >
+            <div
+              className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-200 sm:rounded-3xl"
+              onClick={(event) => event.stopPropagation()}
+            >
+              {/* Header modal */}
+              <div className="relative overflow-hidden bg-gradient-to-br from-blue-700 via-blue-600 to-sky-500 px-5 pb-4 pt-5 text-white">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-2.5 py-1 text-[10px] font-bold backdrop-blur-sm">
+                    <CalendarDays className="h-3 w-3" />
+                    {agenda.kategori || 'Rapat Dinas'}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsDetailOpen(false)}
+                    className="rounded-full bg-white/15 p-1.5 text-white transition-colors hover:bg-white/25"
+                    aria-label="Tutup detail agenda"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <h3 className="mt-2.5 text-lg font-extrabold leading-snug">
+                  {agenda.keterangan}
+                </h3>
+
+                <span className={`mt-2 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${statusClass}`}>
+                  {isApproved ? (
+                    <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                  ) : isRejected ? (
+                    <XCircle className="h-3 w-3 text-rose-600" />
+                  ) : (
+                    <Clock className="h-3 w-3 text-amber-600" />
+                  )}
+                  {agenda.statusPersetujuan || 'Disetujui'}
+                </span>
+              </div>
+
+              {/* Isi modal */}
+              <div className="space-y-3 px-5 py-4">
+                <DetailRow icon={<Calendar className="h-4 w-4" />} label="Tanggal Penggunaan" value={fullDate} />
+                <DetailRow icon={<Clock className="h-4 w-4" />} label="Jam Pemakaian" value={`${agenda.jamPemakaian} WIB`} />
+                <DetailRow icon={<User className="h-4 w-4" />} label="Nama PJ (Penanggung Jawab)" value={agenda.namaPJ} />
+                {hasNip && <DetailRow icon={<User className="h-4 w-4" />} label="NIP" value={agenda.nip ?? '-'} />}
+                <DetailRow icon={<Building className="h-4 w-4" />} label="Organisasi / Instansi" value={agenda.organisasi} />
+                <DetailRow icon={<MapPin className="h-4 w-4" />} label="Lokasi" value="Aula Utama Kantor Korwilcam" />
+                {createdAt && <DetailRow icon={<Calendar className="h-4 w-4" />} label="Tanggal Dibuat" value={createdAt} />}
+              </div>
+
+              <div className="border-t border-slate-100 px-5 py-3">
+                <button
+                  type="button"
+                  onClick={() => setIsDetailOpen(false)}
+                  className="w-full cursor-pointer rounded-xl bg-slate-900 py-2.5 text-xs font-bold text-white transition-colors hover:bg-slate-800"
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
   );
 };
+
+const DetailRow: React.FC<{
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+}> = ({ icon, label, value }) => (
+  <div className="flex items-start gap-2.5">
+    <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+      {icon}
+    </div>
+    <div className="min-w-0">
+      <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+        {label}
+      </span>
+      <span className="block text-xs font-semibold leading-relaxed text-slate-800">
+        {value}
+      </span>
+    </div>
+  </div>
+);

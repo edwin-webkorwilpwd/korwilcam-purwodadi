@@ -25,7 +25,6 @@ import {
   Check,
   MapPin,
   Play,
-  Star,
   Plus,
   Upload
 } from 'lucide-react';
@@ -793,78 +792,6 @@ export const AchievementsPage: React.FC = () => {
                               <span className="whitespace-nowrap">Lihat Detail Prestasi</span>
                             </div>
                           </div>
-                        </div>
-
-                        {/* Decorative Multi-layer Curved Wave & Golden Star on Bottom-Right Corner (z-30 so it displays above white body) */}
-                        <div className="absolute bottom-0 right-0 pointer-events-none overflow-hidden rounded-br-[28px] z-30">
-                          <svg
-                            className="w-[145px] h-[85px] block"
-                            viewBox="0 0 145 85"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
-                          >
-                            <defs>
-                              <linearGradient id={`waveGrad1-${item.id}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" stopColor={cardTheme.waveGrad1[0]} />
-                                <stop offset="100%" stopColor={cardTheme.waveGrad1[1]} />
-                              </linearGradient>
-                              <linearGradient id={`waveGrad2-${item.id}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" stopColor={cardTheme.waveGrad2[0]} />
-                                <stop offset="100%" stopColor={cardTheme.waveGrad2[1]} />
-                              </linearGradient>
-                              <linearGradient id={`goldRibbon-${item.id}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" stopColor="#fef08a" />
-                                <stop offset="50%" stopColor="#f59e0b" />
-                                <stop offset="100%" stopColor="#b45309" />
-                              </linearGradient>
-                              <linearGradient id={`starGold-${item.id}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" stopColor="#ffffff" />
-                                <stop offset="35%" stopColor="#fef08a" />
-                                <stop offset="70%" stopColor="#fbbf24" />
-                                <stop offset="100%" stopColor="#d97706" />
-                              </linearGradient>
-                            </defs>
-
-                            {/* Outer Gold Accent Ribbon */}
-                            <path
-                              d="M 10 85 C 36 78 70 56 145 32 L 145 85 Z"
-                              fill={`url(#goldRibbon-${item.id})`}
-                              opacity="0.95"
-                            />
-
-                            {/* Main Primary Gradient Wave */}
-                            <path
-                              d="M 28 85 C 54 80 94 58 145 44 L 145 85 Z"
-                              fill={`url(#waveGrad1-${item.id})`}
-                            />
-
-                            {/* Secondary Shading Curve */}
-                            <path
-                              d="M 58 85 C 84 82 112 70 145 56 L 145 85 Z"
-                              fill={`url(#waveGrad2-${item.id})`}
-                              opacity="0.9"
-                            />
-
-                            {/* Golden Star Emblem on Ribbon */}
-                            <g transform="translate(112, 50)">
-                              {/* Soft Glow */}
-                              <circle cx="12" cy="12" r="14" fill="#fde047" opacity="0.4" filter="blur(3px)" />
-                              {/* 5-pointed 3D Star */}
-                              <path
-                                d="M 12 1.5 L 15.2 8.2 L 22.5 8.9 L 17.2 13.8 L 18.8 21 L 12 17.2 L 5.2 21 L 6.8 13.8 L 1.5 8.9 L 8.8 8.2 Z"
-                                fill={`url(#starGold-${item.id})`}
-                                stroke="#92400e"
-                                strokeWidth="0.8"
-                                strokeLinejoin="round"
-                              />
-                              {/* 3D Highlight Facet */}
-                              <path
-                                d="M 12 1.5 L 15.2 8.2 L 12 17.2 L 8.8 8.2 Z"
-                                fill="#ffffff"
-                                opacity="0.35"
-                              />
-                            </g>
-                          </svg>
                         </div>
                       </article>
                     );
