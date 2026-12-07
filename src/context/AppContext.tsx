@@ -98,6 +98,7 @@ import {
   getTeachersSheetUrl,
   setTeachersSheetUrl
 } from '../services/teacherSheetService';
+import { fetchSchoolsFromSheet } from '../services/schoolsSheetService';
 import {
   fetchSopFromSheet,
   saveSopToSheet,
@@ -1461,68 +1462,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return false;
   };
 
-  // Fungsi khusus untuk sinkronisasi data seluruh sekolah (SD, TK, KB) dari Supabase secara real-time
+  // [TERPUTUS DARI SUPABASE] Sinkronisasi data sekolah tidak lagi memanggil Supabase.
+  // Dialihkan 100% ke Google Spreadsheet (Read-Only, Kolom B-R).
   const refreshSchools = async (force: boolean = false): Promise<boolean> => {
-    const client = getSupabaseClient();
-    if (!client) return false;
-
-    // Cache hit: Gunakan data sekolah lokal jika sudah ada di memori agar ratusan pengunjung tidak menarik ulang seluruh daftar sekolah
     if (!force && _inMemorySchoolsCache && _inMemorySchoolsCache.length >= 50) {
       return true;
     }
 
     try {
-      const { data: dbSchools, error: schErr } = await client
-        .from('schools')
-        .select('*')
-        .limit(2000);
-
-      if (!schErr && Array.isArray(dbSchools) && dbSchools.length > 0) {
-        const mappedSchools: School[] = dbSchools.map((s: any) => {
-          const rawImage = String(s.image || s.foto || s.gambar || '').trim();
-          let cleanImage = isDummySchoolImage(rawImage) ? '' : rawImage;
-          if (cleanImage && isGoogleDriveUrl(cleanImage)) {
-            cleanImage = formatGoogleDriveImageUrl(cleanImage);
-          }
-          const rawLvl = String(s.level || s.jenjang || 'SD').trim().toUpperCase();
-          const cleanLvl = rawLvl === 'PAUD' ? 'KB' : (rawLvl === 'TK' ? 'TK' : (rawLvl === 'KB' ? 'KB' : 'SD'));
-          const rawStatus = String(s.status || 'Negeri').trim();
-          const cleanStatus = rawStatus.toLowerCase().includes('swasta') ? 'Swasta' : 'Negeri';
-
-          return {
-            id: String(s.id || s.npsn || `sch-${Date.now()}`),
-            name: String(s.name || s.nama || s.nama_sekolah || '').trim(),
-            level: cleanLvl as any,
-            status: cleanStatus as any,
-            npsn: String(s.npsn || '').trim(),
-            akreditasi: (s.akreditasi || 'Belum Terakreditasi') as any,
-            headmaster: String(s.headmaster || s.kepala_sekolah || s.ks || '').trim(),
-            address: String(s.address || s.alamat || '').trim(),
-            desa: String(s.desa || s.kelurahan || '').trim(),
-            studentsCount: Number(s.students_count ?? s.studentsCount ?? s.jumlah_siswa ?? 0),
-            teachersCount: Number(s.teachers_count ?? s.teachersCount ?? s.jumlah_guru ?? 0),
-            phone: String(s.phone || s.telepon || s.no_hp || '').trim(),
-            email: String(s.email || '').trim(),
-            image: cleanImage,
-            coordinates: normalizeToGoogleMapsUrl(s.titik_koordinat || s.coordinates || s.titikKoordinat || ''),
-            titikKoordinat: normalizeToGoogleMapsUrl(s.titik_koordinat || s.coordinates || s.titikKoordinat || ''),
-            featured: Boolean(s.featured)
-          };
-        });
-
-        _inMemorySchoolsCache = mappedSchools;
-        setSchools(mappedSchools);
+      const sheetSchools = await fetchSchoolsFromSheet(force);
+      if (sheetSchools && sheetSchools.length > 0) {
+        _inMemorySchoolsCache = sheetSchools;
+        setSchools(sheetSchools);
         try {
-          sessionStorage.setItem('korwilcam_schools', JSON.stringify(mappedSchools));
+          sessionStorage.setItem('korwilcam_schools', JSON.stringify(sheetSchools));
         } catch {}
         try {
-          localStorage.setItem('korwilcam_schools', JSON.stringify(mappedSchools));
+          localStorage.setItem('korwilcam_schools', JSON.stringify(sheetSchools));
         } catch {}
         return true;
       }
       return false;
     } catch (errSch) {
-      console.warn('Tabel schools belum terbaca:', errSch);
+      console.warn('Gagal membaca data sekolah dari Google Spreadsheet:', errSch);
       return false;
     }
   };
@@ -2175,30 +2137,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         await client.from('office_profile').upsert(safePayload);
       }
 
-      // 2. Schools
-      const schoolPayload = schools.map((s) => ({
-        id: s.id,
-        name: s.name,
-        level: s.level,
-        status: s.status,
-        npsn: s.npsn,
-        akreditasi: s.akreditasi,
-        headmaster: s.headmaster,
-        address: s.address,
-        desa: s.desa,
-        students_count: s.studentsCount,
-        teachers_count: s.teachersCount,
-        phone: s.phone,
-        email: s.email,
-        image: s.image,
-        titik_koordinat: normalizeToGoogleMapsUrl(s.titikKoordinat || s.coordinates || ''),
-        coordinates: normalizeToGoogleMapsUrl(s.coordinates || s.titikKoordinat || '')
-      }));
-      let { error: schoolErr } = await client.from('schools').upsert(schoolPayload);
-      if (schoolErr && schoolErr.message?.toLowerCase().includes('column')) {
-        const safeSchools = schoolPayload.map(({ titik_koordinat, coordinates, ...rest }: any) => rest);
-        await client.from('schools').upsert(safeSchools);
-      }
+      // 2. Schools (DIPUTUS DARI SUPABASE - Hanya baca dari Google Spreadsheet)
+      // Tidak lagi mengekspor data sekolah ke Supabase
 
       // 3. News (DIPUTUS DARI SUPABASE - Dikelola via Spreadsheet)
       // Tidak lagi mengekspor data berita ke Supabase
@@ -2285,7 +2225,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // 1. Sinkronkan konfigurasi browser admin ke file proyek lokal jika belum tersimpan
     syncLocalConfigToServer();
 
-    // 2. Muat otomatis seluruh data dari Supabase jika konfigurasi tersedia
+    // 2. Muat data sekolah langsung dari Google Spreadsheet (Read-Only, terputus 100% dari Supabase)
+    refreshSchools(false);
+
+    // 3. Muat otomatis seluruh data dari Supabase jika konfigurasi tersedia
     const client = getSupabaseClient();
     if (client) {
       setIsSupabaseActive(true);
@@ -2332,11 +2275,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // Realtime Postgres Changes Subscription for Portal Data
     const channel = client
       .channel('korwilcam-realtime-listener')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'schools' },
-        triggerDebouncedRefresh
-      )
+      // [DISCONNECTED DARI SUPABASE] table 'schools' realtime listener dinonaktifkan (100% Spreadsheet)
       // [DISCONNECTED DARI SUPABASE] table 'documents' realtime listener dinonaktifkan
       .on(
         'postgres_changes',
@@ -4381,51 +4320,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     setSchools((prev) => [newSchool, ...prev]);
     setShuffledSchools((prev) => [newSchool, ...prev]);
-
-    const client = getSupabaseClient();
-    if (client) {
-      setSyncStatus('syncing');
-      try {
-        const payload: any = {
-          id: newSchool.id,
-          name: newSchool.name,
-          level: newSchool.level,
-          status: newSchool.status,
-          npsn: newSchool.npsn,
-          akreditasi: newSchool.akreditasi,
-          headmaster: newSchool.headmaster,
-          address: newSchool.address,
-          desa: newSchool.desa,
-          students_count: newSchool.studentsCount,
-          teachers_count: newSchool.teachersCount,
-          phone: newSchool.phone,
-          email: newSchool.email,
-          image: newSchool.image,
-          titik_koordinat: normalizeToGoogleMapsUrl(newSchool.titikKoordinat || newSchool.coordinates || ''),
-          coordinates: normalizeToGoogleMapsUrl(newSchool.coordinates || newSchool.titikKoordinat || '')
-        };
-
-        let { error } = await client.from('schools').upsert(payload);
-        if (error && error.message?.toLowerCase().includes('column')) {
-          const { titik_koordinat, coordinates, ...safePayload } = payload;
-          const retry = await client.from('schools').upsert(safePayload);
-          error = retry.error;
-        }
-
-        if (error) {
-          console.error('Supabase addSchool error:', error);
-          showToast(`Sekolah ditambahkan lokal. Gagal sinkron Supabase: ${error.message}`, 'error');
-        } else {
-          showToast(`Sekolah ${newSchool.name} berhasil disimpan otomatis ke Supabase Cloud!`, 'success');
-        }
-      } catch (err: any) {
-        showToast(`Sekolah disimpan lokal.`, 'info');
-      } finally {
-        setSyncStatus('connected');
-      }
-    } else {
-      showToast(`Sekolah ${newSchool.name} berhasil ditambahkan ke penyimpanan lokal.`, 'success');
-    }
+    showToast(`Data sekolah ${newSchool.name} ditambahkan lokal (sumber utama Spreadsheet Read-Only).`, 'info');
 
     triggerActivityLog(
       'TAMBAH DATA',
@@ -4436,7 +4331,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateSchool = async (id: string, updatedData: Partial<School>) => {
     const cleanUpdatedData = { ...updatedData };
-    if (cleanUpdatedData.image && isGoogleDriveUrl(cleanUpdatedData.image)) {
+    if (cleanUpdatedData.image && isGoogleDriveUrl(cleanUpdatedData.image) && !isGoogleDriveFolderUrl(cleanUpdatedData.image)) {
       cleanUpdatedData.image = formatGoogleDriveImageUrl(cleanUpdatedData.image);
     }
     const existingSchool = schools.find((s) => s.id === id) || (_inMemorySchoolsCache || []).find((s) => s.id === id);
@@ -4453,52 +4348,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       'Sekolah',
       `Memperbarui data sekolah: "${mergedSchool.name}"`
     );
-
-    const client = getSupabaseClient();
-    if (client) {
-      setSyncStatus('syncing');
-      try {
-        const s = mergedSchool as School;
-        const payload: any = {
-          id: s.id,
-          name: s.name,
-          level: s.level,
-          status: s.status,
-          npsn: s.npsn,
-          akreditasi: s.akreditasi,
-          headmaster: s.headmaster,
-          address: s.address,
-          desa: s.desa,
-          students_count: s.studentsCount,
-          teachers_count: s.teachersCount,
-          phone: s.phone,
-          email: s.email,
-          image: s.image,
-          titik_koordinat: normalizeToGoogleMapsUrl(s.titikKoordinat || s.coordinates || ''),
-          coordinates: normalizeToGoogleMapsUrl(s.coordinates || s.titikKoordinat || '')
-        };
-
-        let { error } = await client.from('schools').upsert(payload);
-        if (error && error.message?.toLowerCase().includes('column')) {
-          const { titik_koordinat, coordinates, ...safePayload } = payload;
-          const retry = await client.from('schools').upsert(safePayload);
-          error = retry.error;
-        }
-
-        if (error) {
-          console.error('Supabase updateSchool error:', error);
-          showToast(`Data sekolah diperbarui lokal. Gagal sinkron Supabase: ${error.message}`, 'error');
-        } else {
-          showToast(`Data sekolah ${s.name} berhasil diperbarui di Supabase Cloud!`, 'success');
-        }
-      } catch (err: any) {
-        showToast(`Data sekolah diperbarui lokal.`, 'info');
-      } finally {
-        setSyncStatus('connected');
-      }
-    } else {
-      showToast('Data sekolah berhasil diperbarui di penyimpanan lokal.', 'success');
-    }
+    showToast(`Data sekolah ${mergedSchool.name} diperbarui lokal (sumber utama Spreadsheet Read-Only).`, 'info');
   };
 
   const deleteSchool = async (id: string) => {
@@ -4512,25 +4362,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       'Sekolah',
       `Menghapus data sekolah: "${targetSchool?.name || id}" (NPSN: ${targetSchool?.npsn || '-'})`
     );
-
-    const client = getSupabaseClient();
-    if (client) {
-      setSyncStatus('syncing');
-      try {
-        const { error } = await client.from('schools').delete().eq('id', id);
-        if (error) {
-          showToast(`Gagal menghapus dari Supabase: ${error.message}`, 'error');
-        } else {
-          showToast('Data sekolah berhasil dihapus dari database Supabase.', 'info');
-        }
-      } catch (err: any) {
-        showToast('Data sekolah berhasil dihapus lokal.', 'info');
-      } finally {
-        setSyncStatus('connected');
-      }
-    } else {
-      showToast('Data sekolah berhasil dihapus dari penyimpanan lokal.', 'info');
-    }
+    showToast('Data sekolah dihapus lokal (sumber utama Spreadsheet Read-Only).', 'info');
   };
 
   // NEWS CRUD (Auto-save to Supabase & local state)

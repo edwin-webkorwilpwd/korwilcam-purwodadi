@@ -156,8 +156,8 @@ export const testSupabaseConnection = async (): Promise<{ success: boolean; mess
   }
 
   try {
-    // Attempt a light ping by querying the schools or office_profile table
-    const { error } = await client.from('schools').select('id').limit(1);
+    // Attempt a light ping by querying the office_profile table (tabel schools sudah diputus ke Spreadsheet)
+    const { error } = await client.from('office_profile').select('id').limit(1);
     if (error) {
       // If table doesn't exist yet, but client connected
       if (error.code === '42P01') {

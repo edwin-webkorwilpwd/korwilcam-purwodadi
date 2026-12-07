@@ -19,6 +19,10 @@ export interface School {
   image: string;
   coordinates?: string;
   titikKoordinat?: string;
+  youtubeUrl?: string;
+  instagramUrl?: string;
+  tiktokUrl?: string;
+  facebookUrl?: string;
   featured?: boolean;
 }
 

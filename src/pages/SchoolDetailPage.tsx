@@ -505,6 +505,64 @@ export const SchoolDetailPage: React.FC = () => {
               </a>
             </div>
 
+            {/* Media Sosial Sekolah (dari kolom O-R Spreadsheet) */}
+            {(selectedSchool.youtubeUrl ||
+              selectedSchool.instagramUrl ||
+              selectedSchool.tiktokUrl ||
+              selectedSchool.facebookUrl) && (
+              <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-3">
+                <h3 className="font-extrabold text-slate-900 text-sm uppercase tracking-wider border-b border-slate-100 pb-3">
+                  Media Sosial Sekolah
+                </h3>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {selectedSchool.youtubeUrl && (
+                    <a
+                      href={selectedSchool.youtubeUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200/70 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                      <span>YouTube</span>
+                    </a>
+                  )}
+                  {selectedSchool.instagramUrl && (
+                    <a
+                      href={selectedSchool.instagramUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3 py-2.5 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200/70 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                      <span>Instagram</span>
+                    </a>
+                  )}
+                  {selectedSchool.tiktokUrl && (
+                    <a
+                      href={selectedSchool.tiktokUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                      <span>TikTok</span>
+                    </a>
+                  )}
+                  {selectedSchool.facebookUrl && (
+                    <a
+                      href={selectedSchool.facebookUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/70 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                      <span>Facebook</span>
+                    </a>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Bagikan & Navigasi Card */}
             <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-3">
               <h3 className="font-extrabold text-slate-900 text-sm uppercase tracking-wider border-b border-slate-100 pb-3">
