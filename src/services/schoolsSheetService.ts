@@ -13,9 +13,9 @@ export const SCHOOLS_SHEET_GID = '1876432194';
 export const SCHOOLS_GVIZ_CSV_URL = `https://docs.google.com/spreadsheets/d/${SCHOOLS_SPREADSHEET_ID}/gviz/tq?tqx=out:csv&gid=${SCHOOLS_SHEET_GID}`;
 export const SCHOOLS_EXPORT_CSV_URL = `https://docs.google.com/spreadsheets/d/${SCHOOLS_SPREADSHEET_ID}/export?format=csv&gid=${SCHOOLS_SHEET_GID}`;
 
-export const SCHOOLS_CACHE_KEY = 'korwilcam_schools_sheet_cache_v1';
-export const SCHOOLS_CACHE_TIMESTAMP_KEY = 'korwilcam_schools_sheet_last_fetch';
-export const SCHOOLS_CACHE_TTL_MS = 2 * 60 * 1000; // 2 Menit Cache TTL
+export const SCHOOLS_CACHE_KEY = 'korwilcam_schools_sheet_cache_v2';
+export const SCHOOLS_CACHE_TIMESTAMP_KEY = 'korwilcam_schools_sheet_last_fetch_v2';
+export const SCHOOLS_CACHE_TTL_MS = 60 * 1000; // 1 Menit Cache TTL
 
 function normalizeLevel(raw: string): SchoolLevel {
   const upper = (raw || '').trim().toUpperCase();
@@ -49,6 +49,9 @@ function normalizeSocialUrl(raw: string): string | undefined {
   const trimmed = (raw || '').trim();
   if (!trimmed || trimmed === '-' || trimmed === '#') return undefined;
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^(www\.)?(youtube\.com|youtu\.be|instagram\.com|tiktok\.com|facebook\.com|fb\.com|m\.facebook\.com)/i.test(trimmed)) {
+    return `https://${trimmed}`;
+  }
   return undefined;
 }
 

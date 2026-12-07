@@ -6,7 +6,6 @@ import {
   ChevronRight,
   MapPin,
   User,
-  Phone,
   Mail,
   Users,
   GraduationCap,
@@ -157,10 +156,9 @@ export const SchoolDetailPage: React.FC = () => {
   };
 
   const displayLevel = selectedSchool.level === 'PAUD' ? 'KB' : selectedSchool.level;
-  const cleanPhone = selectedSchool.phone?.trim() || '';
-  const hasValidPhone = Boolean(cleanPhone && cleanPhone !== '-' && cleanPhone !== '0');
   const cleanEmail = selectedSchool.email?.trim() || '';
   const hasValidEmail = Boolean(cleanEmail && cleanEmail !== '-' && cleanEmail.includes('@'));
+  const cleanDesa = selectedSchool.desa?.trim() || '';
 
   return (
     <div className="space-y-8 pb-20 bg-slate-50 min-h-screen">
@@ -232,9 +230,7 @@ export const SchoolDetailPage: React.FC = () => {
 
             <p className="text-xs sm:text-sm text-blue-100 flex items-center gap-1.5">
               <MapPin className="w-4 h-4 text-amber-300 shrink-0" />
-              <span>
-                {selectedSchool.address}, Desa/Kel. {selectedSchool.desa}, Kecamatan Purwodadi, Kabupaten Grobogan
-              </span>
+              <span>Koordinator Wilayah Kecamatan Bidang Pendidikan Kecamatan Purwodadi</span>
             </p>
           </div>
         </div>
@@ -430,31 +426,12 @@ export const SchoolDetailPage: React.FC = () => {
                   <div className="min-w-0">
                     <div className="text-xs text-slate-500 font-medium">Desa / Kelurahan</div>
                     <div className="font-bold text-slate-900 text-sm mt-0.5">
-                      {selectedSchool.desa}, Kec. Purwodadi
+                      {cleanDesa ? `${cleanDesa}, Kec. Purwodadi` : 'Kec. Purwodadi'}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3.5 p-4 rounded-2xl bg-slate-50/80 border border-slate-100">
-                  <div className="w-9 h-9 rounded-xl bg-blue-100/80 text-blue-600 flex items-center justify-center shrink-0">
-                    <Phone className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs text-slate-500 font-medium">Nomor Telepon</div>
-                    {hasValidPhone ? (
-                      <a
-                        href={`tel:${cleanPhone.replace(/[^+\d]/g, '')}`}
-                        className="font-bold text-blue-600 hover:text-blue-700 hover:underline text-sm mt-0.5 block"
-                      >
-                        {cleanPhone}
-                      </a>
-                    ) : (
-                      <div className="font-bold text-slate-900 text-sm mt-0.5">{cleanPhone || '-'}</div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3.5 p-4 rounded-2xl bg-slate-50/80 border border-slate-100">
+                <div className="flex items-start gap-3.5 p-4 rounded-2xl bg-slate-50/80 border border-slate-100 sm:col-span-2">
                   <div className="w-9 h-9 rounded-xl bg-blue-100/80 text-blue-600 flex items-center justify-center shrink-0">
                     <Mail className="w-4 h-4" />
                   </div>
@@ -462,9 +439,11 @@ export const SchoolDetailPage: React.FC = () => {
                     <div className="text-xs text-slate-500 font-medium">Email Resmi</div>
                     {hasValidEmail ? (
                       <a
-                        href={`mailto:${cleanEmail}`}
+                        href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(cleanEmail)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="font-bold text-blue-600 hover:text-blue-700 hover:underline text-sm mt-0.5 block truncate"
-                        title={cleanEmail}
+                        title={`Tulis email ke ${cleanEmail} via Gmail`}
                       >
                         {cleanEmail}
                       </a>
@@ -489,7 +468,8 @@ export const SchoolDetailPage: React.FC = () => {
               <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-100 space-y-1.5">
                 <span className="text-xs font-bold text-blue-900 block">Alamat Lengkap:</span>
                 <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                  {selectedSchool.address}, Desa/Kelurahan {selectedSchool.desa}, Kecamatan Purwodadi, Kabupaten Grobogan, Jawa Tengah.
+                  {selectedSchool.address}
+                  {cleanDesa ? `, Desa/Kelurahan ${cleanDesa}` : ''}, Kecamatan Purwodadi, Kabupaten Grobogan, Jawa Tengah.
                 </p>
               </div>
 

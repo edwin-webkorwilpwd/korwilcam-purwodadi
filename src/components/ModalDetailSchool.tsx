@@ -4,7 +4,6 @@ import {
   X, 
   MapPin, 
   User, 
-  Phone, 
   Mail, 
   Users, 
   GraduationCap, 
@@ -214,14 +213,6 @@ export const ModalDetailSchool: React.FC = () => {
                 <div>
                   <div className="text-xs text-slate-500 font-medium">Desa / Kelurahan</div>
                   <div className="font-semibold text-slate-900">{selectedSchool.desa}, Kec. Purwodadi</div>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 p-3 rounded-xl bg-slate-50/70 border border-slate-100">
-                <Phone className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-                <div>
-                  <div className="text-xs text-slate-500 font-medium">Nomor Telepon</div>
-                  <div className="font-semibold text-slate-900">{selectedSchool.phone}</div>
                 </div>
               </div>
 

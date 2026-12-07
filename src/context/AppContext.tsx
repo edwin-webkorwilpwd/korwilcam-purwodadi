@@ -560,7 +560,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           _inMemorySchoolsCache = parsed;
           return parsed.map((s: School) => {
             let img = isDummySchoolImage(s.image) ? '' : s.image;
-            if (img && isGoogleDriveUrl(img)) {
+            if (img && isGoogleDriveUrl(img) && !isGoogleDriveFolderUrl(img)) {
               img = formatGoogleDriveImageUrl(img);
             }
             return {
@@ -1149,13 +1149,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (schools && schools.length > 0) {
       setShuffledSchools((prev) => {
         if (prev.length === 0) return shuffleArray(schools);
+        // Perbarui objek lama dengan data terbaru dari spreadsheet (mis. tautan sosmed kolom O-R)
+        // tanpa mengubah urutan acak yang sudah tampil.
+        const freshById = new Map(schools.map((s) => [s.id, s]));
+        const merged = prev.map((s) => freshById.get(s.id) ?? s);
         const existingIds = new Set(prev.map((s) => s.id));
         const newItems = schools.filter((s) => !existingIds.has(s.id));
-        return newItems.length > 0 ? [...prev, ...newItems] : prev;
+        return newItems.length > 0 ? [...merged, ...newItems] : merged;
       });
       setShuffledHomeSchools((prev) => {
         if (prev.length === 0) return shuffleArray(schools).slice(0, 3);
-        return prev;
+        const freshById = new Map(schools.map((s) => [s.id, s]));
+        return prev.map((s) => freshById.get(s.id) ?? s);
       });
     }
   }, [schools]);
@@ -1465,15 +1470,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // [TERPUTUS DARI SUPABASE] Sinkronisasi data sekolah tidak lagi memanggil Supabase.
   // Dialihkan 100% ke Google Spreadsheet (Read-Only, Kolom B-R).
   const refreshSchools = async (force: boolean = false): Promise<boolean> => {
-    if (!force && _inMemorySchoolsCache && _inMemorySchoolsCache.length >= 50) {
-      return true;
-    }
-
     try {
       const sheetSchools = await fetchSchoolsFromSheet(force);
       if (sheetSchools && sheetSchools.length > 0) {
         _inMemorySchoolsCache = sheetSchools;
         setSchools(sheetSchools);
+        setSelectedSchoolState((curr) => {
+          if (!curr) return curr;
+          const updated = sheetSchools.find(
+            (s) =>
+              (curr.npsn && s.npsn && s.npsn.trim() === curr.npsn.trim()) ||
+              s.id === curr.id
+          );
+          return updated || curr;
+        });
         try {
           sessionStorage.setItem('korwilcam_schools', JSON.stringify(sheetSchools));
         } catch {}
@@ -2226,7 +2236,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     syncLocalConfigToServer();
 
     // 2. Muat data sekolah langsung dari Google Spreadsheet (Read-Only, terputus 100% dari Supabase)
-    refreshSchools(false);
+    refreshSchools(true);
 
     // 3. Muat otomatis seluruh data dari Supabase jika konfigurasi tersedia
     const client = getSupabaseClient();
