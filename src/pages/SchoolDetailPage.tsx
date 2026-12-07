@@ -17,8 +17,7 @@ import {
   X,
   Check,
   Hash,
-  Images,
-  Loader2
+  Images
 } from 'lucide-react';
 import { getGoogleMapsUrl } from '../lib/coordinates';
 import {
@@ -29,6 +28,7 @@ import {
   formatGoogleDriveImageUrl
 } from '../lib/driveHelper';
 import { CurvedHeaderArch } from '../components/CurvedHeaderArch';
+import { PageLoader } from '../components/PageLoader';
 
 export const SchoolDetailPage: React.FC = () => {
   const { selectedSchool, setSelectedSchool, setActiveTab, showToast } = useApp();
@@ -246,12 +246,11 @@ export const SchoolDetailPage: React.FC = () => {
             {/* Foto Sekolah Card */}
             <div className="bg-white rounded-3xl border border-slate-200/80 shadow-md overflow-hidden">
               {isLoadingFolder ? (
-                <div className="h-64 sm:h-80 lg:h-96 w-full bg-slate-100 flex flex-col items-center justify-center p-6 text-center gap-3">
-                  <Loader2 className="w-9 h-9 text-blue-600 animate-spin" />
-                  <p className="text-xs sm:text-sm font-semibold text-slate-600">
-                    Memuat foto dari folder Google Drive...
-                  </p>
-                </div>
+                <PageLoader
+                  message="Sabar Nggih"
+                  emoji="☺️"
+                  className="h-64 sm:h-80 lg:h-96 w-full bg-slate-50"
+                />
               ) : hasImage ? (
                 <div>
                   <div

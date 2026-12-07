@@ -13,6 +13,7 @@ const LOADING_LOGO_SOURCES = [
 
 interface PageLoaderProps {
   message?: string;
+  emoji?: string;
   className?: string;
   showGlow?: boolean;
 }
@@ -24,6 +25,7 @@ interface PageLoaderProps {
  */
 export const PageLoader: React.FC<PageLoaderProps> = ({
   message = 'Memuat halaman',
+  emoji,
   className = '',
   showGlow = true,
 }) => {
@@ -68,6 +70,11 @@ export const PageLoader: React.FC<PageLoaderProps> = ({
         <p className="text-xs sm:text-sm font-semibold tracking-wide bg-gradient-to-r from-slate-500 via-blue-600 to-slate-500 bg-[length:200%_100%] bg-clip-text text-transparent animate-[korwil-loader-shimmer_2s_linear_infinite]">
           {message}
         </p>
+        {emoji && (
+          <span className="text-sm leading-none select-none" aria-hidden="true">
+            {emoji}
+          </span>
+        )}
         <span className="flex items-end gap-0.5 pb-0.5">
           <span className="w-1 h-1 rounded-full bg-blue-500 animate-bounce [animation-delay:-0.3s]" />
           <span className="w-1 h-1 rounded-full bg-blue-500 animate-bounce [animation-delay:-0.15s]" />
