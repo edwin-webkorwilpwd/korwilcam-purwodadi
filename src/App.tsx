@@ -3,7 +3,6 @@ import { AppProvider, useApp } from './context/AppContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ToastContainer } from './components/ToastContainer';
-import { ModalDetailSchool } from './components/ModalDetailSchool';
 import { ModernNoticeModal } from './components/ModernNoticeModal';
 import { NotificationPrompt } from './components/NotificationPrompt';
 
@@ -18,6 +17,7 @@ import { HomePage } from './pages/HomePage';
 const ProfilePage = React.lazy(() => import('./pages/ProfilePage').then(m => ({ default: m.ProfilePage })));
 const SOPPage = React.lazy(() => import('./pages/SOPPage').then(m => ({ default: m.SOPPage })));
 const SchoolsPage = React.lazy(() => import('./pages/SchoolsPage').then(m => ({ default: m.SchoolsPage })));
+const SchoolDetailPage = React.lazy(() => import('./pages/SchoolDetailPage').then(m => ({ default: m.SchoolDetailPage })));
 const NominativePage = React.lazy(() => import('./pages/NominativePage').then(m => ({ default: m.NominativePage })));
 const NewsPage = React.lazy(() => import('./pages/NewsPage').then(m => ({ default: m.NewsPage })));
 const NewsDetailPage = React.lazy(() => import('./pages/NewsDetailPage').then(m => ({ default: m.NewsDetailPage })));
@@ -89,6 +89,7 @@ const MainContent: React.FC = () => {
     selectedVideo,
     selectedDocument,
     selectedServiceRequirement,
+    selectedSchool,
     menuVisibility,
     maintenanceConfig
   } = useApp();
@@ -222,7 +223,8 @@ const MainContent: React.FC = () => {
     !selectedGallery &&
     !selectedVideo &&
     !selectedDocument &&
-    !selectedServiceRequirement;
+    !selectedServiceRequirement &&
+    !selectedSchool;
 
   // Public portal routing
   return (
@@ -272,6 +274,8 @@ const MainContent: React.FC = () => {
                 <DocumentDetailPage />
               ) : selectedServiceRequirement ? (
                 <ServiceRequirementDetailPage />
+              ) : selectedSchool ? (
+                <SchoolDetailPage />
               ) : activeTab === 'service-permintaan-data' ? (
                 <DataRequestPage />
               ) : !isWebView ? (
@@ -308,7 +312,8 @@ const MainContent: React.FC = () => {
                   !selectedGallery &&
                   !selectedVideo &&
                   !selectedDocument &&
-                  !selectedServiceRequirement;
+                  !selectedServiceRequirement &&
+                  !selectedSchool;
 
                 return (
                   <div
@@ -335,9 +340,6 @@ const MainContent: React.FC = () => {
 
       {/* Institutional Footer (disembunyikan pada mode webview aktif untuk mencegah double scroll) */}
       {(!isWebView || !routeAvailability.isAvailable) && <Footer />}
-
-      {/* Interactive Global Modals */}
-      <ModalDetailSchool />
 
       {/* Toast Notification Container */}
       <ToastContainer />

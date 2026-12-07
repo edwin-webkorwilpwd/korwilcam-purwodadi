@@ -9,7 +9,12 @@ import {
   Users, 
   ArrowRight 
 } from 'lucide-react';
-import { getGoogleDriveCandidates, isGoogleDriveUrl } from '../lib/driveHelper';
+import {
+  getGoogleDriveCandidates,
+  isGoogleDriveUrl,
+  isGoogleDriveFolderUrl,
+  fetchLiveGoogleDriveFolderPhotos
+} from '../lib/driveHelper';
 
 // Ikon Gedung Sekolah dengan Jam & Atap
 const SchoolBuildingIcon: React.FC<{ className?: string }> = ({ className = "w-6 h-6 text-blue-600" }) => (
@@ -33,22 +38,49 @@ interface SchoolCardProps {
   school: School;
 }
 
-export const SchoolCard: React.FC<SchoolCardProps> = ({ school }) => {
+export const SchoolCard: React.FC<SchoolCardProps> = React.memo(({ school }) => {
   const { setSelectedSchool } = useApp();
   const [candidateIndex, setCandidateIndex] = useState(0);
+  const [folderCoverUrl, setFolderCoverUrl] = useState<string>('');
+  const [folderPhotoCount, setFolderPhotoCount] = useState<number>(0);
 
   const rawImage = school.image?.trim() || '';
-  const candidates = useMemo(() => {
-    if (!rawImage || rawImage.includes('photo-1580582932707')) return [];
-    if (isGoogleDriveUrl(rawImage)) {
-      return getGoogleDriveCandidates(rawImage);
+  const isFolder = useMemo(() => isGoogleDriveFolderUrl(rawImage), [rawImage]);
+
+  useEffect(() => {
+    let active = true;
+    setFolderCoverUrl('');
+    setFolderPhotoCount(0);
+
+    if (isFolder && rawImage) {
+      fetchLiveGoogleDriveFolderPhotos(rawImage)
+        .then((photos) => {
+          if (!active) return;
+          if (photos && photos.length > 0) {
+            setFolderCoverUrl(photos[0]);
+            setFolderPhotoCount(photos.length);
+          }
+        })
+        .catch(() => {});
     }
-    return [rawImage];
-  }, [rawImage]);
+
+    return () => {
+      active = false;
+    };
+  }, [isFolder, rawImage]);
+
+  const candidates = useMemo(() => {
+    const targetImage = isFolder ? folderCoverUrl : rawImage;
+    if (!targetImage || targetImage.includes('photo-1580582932707')) return [];
+    if (isGoogleDriveUrl(targetImage)) {
+      return getGoogleDriveCandidates(targetImage, 480);
+    }
+    return [targetImage];
+  }, [isFolder, folderCoverUrl, rawImage]);
 
   useEffect(() => {
     setCandidateIndex(0);
-  }, [rawImage]);
+  }, [rawImage, folderCoverUrl]);
 
   const currentSrc = candidates[candidateIndex];
   const hasImage = Boolean(currentSrc && candidateIndex < candidates.length);
@@ -86,7 +118,7 @@ export const SchoolCard: React.FC<SchoolCardProps> = ({ school }) => {
       }}
       role="button"
       tabIndex={0}
-      className="group relative bg-white rounded-2xl sm:rounded-3xl overflow-hidden border border-blue-100/90 shadow-sm shadow-slate-200/50 hover:shadow-xl hover:shadow-blue-500/15 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+      className="group relative bg-white rounded-2xl sm:rounded-3xl overflow-hidden border border-blue-100/90 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-[transform,box-shadow] duration-200 flex flex-col justify-between cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/50"
     >
       {/* 1. Cover Image & Badges */}
       <div className="relative h-36 sm:h-40 w-full overflow-hidden bg-slate-100">
@@ -101,9 +133,9 @@ export const SchoolCard: React.FC<SchoolCardProps> = ({ school }) => {
               referrerPolicy="no-referrer"
               crossOrigin="anonymous"
               onError={handleImageError}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20"></div>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/15 pointer-events-none"></div>
           </>
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100/60 flex flex-col items-center justify-center border-b border-slate-200/60">
@@ -116,28 +148,33 @@ export const SchoolCard: React.FC<SchoolCardProps> = ({ school }) => {
 
         {/* Top-Left: Level & Status Badges */}
         <div className="absolute top-2.5 left-2.5 flex items-center gap-1 z-10">
-          <span className={`px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-black tracking-wide shadow-md ${getLevelBadge(school.level)}`}>
+          <span className={`px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-black tracking-wide shadow-sm ${getLevelBadge(school.level)}`}>
             {school.level === 'PAUD' ? 'KB' : school.level}
           </span>
-          <span className="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-white/95 text-slate-800 shadow-md backdrop-blur-xs">
+          <span className="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-white/95 text-slate-800 shadow-sm">
             {school.status}
           </span>
         </div>
 
         {/* Top-Right: Akreditasi Badge */}
         <div className="absolute top-2.5 right-2.5 z-10">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-white/95 text-amber-600 shadow-md backdrop-blur-xs">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-white/95 text-amber-600 shadow-sm">
             <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
             <span>Akr. {school.akreditasi || 'A'}</span>
           </span>
         </div>
 
         {/* Bottom-Left: NPSN Badge with MapPin Icon */}
-        <div className="absolute bottom-2 left-2 z-10">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-900/75 backdrop-blur-md text-white text-[10px] font-mono font-medium shadow-md">
+        <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-1 z-10">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-900/85 text-white text-[10px] font-mono font-medium shadow-sm">
             <MapPin className="w-2.5 h-2.5 text-blue-400 shrink-0" />
             <span>NPSN : {school.npsn}</span>
           </span>
+          {folderPhotoCount > 1 && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-600/90 text-white text-[10px] font-bold shadow-sm">
+              {folderPhotoCount} Foto
+            </span>
+          )}
         </div>
       </div>
 
@@ -186,11 +223,11 @@ export const SchoolCard: React.FC<SchoolCardProps> = ({ school }) => {
           </div>
 
           {/* Right Circular Blue Arrow Button */}
-          <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-blue-600 group-hover:bg-blue-700 text-white flex items-center justify-center shadow-xs group-hover:scale-105 active:scale-95 transition-all shrink-0">
+          <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-blue-600 group-hover:bg-blue-700 text-white flex items-center justify-center shadow-xs group-hover:scale-105 active:scale-95 transition-transform shrink-0">
             <ArrowRight className="w-3 h-3 text-white" />
           </div>
         </div>
       </div>
     </div>
   );
-};
+});
