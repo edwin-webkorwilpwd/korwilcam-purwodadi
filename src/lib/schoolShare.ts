@@ -19,8 +19,8 @@ type ToastFn = (message: string, type?: 'info' | 'success' | 'error') => void;
 /** Membangun tautan publik profil sekolah (deep link berbasis NPSN). */
 export function buildSchoolShareUrl(npsnOrId: string): string {
   const key = (npsnOrId || '').trim();
-  if (typeof window === 'undefined') return `/sekolah?npsn=${encodeURIComponent(key)}`;
-  return `${window.location.origin}/sekolah?npsn=${encodeURIComponent(key)}`;
+  if (typeof window === 'undefined') return `/sekolah?npsn=${encodeURIComponent(key)}&src=wa`;
+  return `${window.location.origin}/sekolah?npsn=${encodeURIComponent(key)}&src=wa`;
 }
 
 /** Ringkasan data sekolah untuk deskripsi WhatsApp. */

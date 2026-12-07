@@ -858,6 +858,139 @@ function humanizePoetrySlug(slug: string): string {
     .join(' ');
 }
 
+/* ======================= PROFIL SEKOLAH (OPEN GRAPH) ======================= */
+
+interface SheetSchoolProfile {
+  name: string;
+  level: string;
+  status: string;
+  npsn: string;
+  akreditasi: string;
+  headmaster: string;
+  address: string;
+  desa: string;
+  studentsCount: number;
+  teachersCount: number;
+  image: string;
+}
+
+const SCHOOLS_SPREADSHEET_ID = '1aI0j0Dg83ztW9y0AAmNNGk6fAKm7ucm4ahd89ykSMeU';
+const SCHOOLS_SHEET_GID = '1876432194';
+
+let cachedSchoolProfiles: SheetSchoolProfile[] = [];
+let schoolProfilesCacheTimestamp = 0;
+const SCHOOLS_CACHE_DURATION = 60 * 1000;
+
+async function fetchSchoolProfilesForShare(): Promise<SheetSchoolProfile[]> {
+  const now = Date.now();
+  if (cachedSchoolProfiles.length > 0 && now - schoolProfilesCacheTimestamp < SCHOOLS_CACHE_DURATION) {
+    return cachedSchoolProfiles;
+  }
+
+  const endpoints = [
+    `https://docs.google.com/spreadsheets/d/${SCHOOLS_SPREADSHEET_ID}/gviz/tq?tqx=out:csv&gid=${SCHOOLS_SHEET_GID}`,
+    `https://docs.google.com/spreadsheets/d/${SCHOOLS_SPREADSHEET_ID}/export?format=csv&gid=${SCHOOLS_SHEET_GID}`
+  ];
+
+  for (const endpoint of endpoints) {
+    try {
+      const res = await fetch(endpoint, {
+        signal: AbortSignal.timeout(4500),
+        headers: { Accept: 'text/csv, text/plain; q=0.9, */*; q=0.8' }
+      });
+      if (!res.ok) continue;
+
+      const csv = await res.text();
+      if (!csv || csv.includes('<!DOCTYPE html>') || csv.length < 50) continue;
+
+      const rows = parseCSV(csv);
+      if (!rows || rows.length <= 1) continue;
+
+      const profiles: SheetSchoolProfile[] = [];
+      for (let r = 1; r < rows.length; r++) {
+        const row = rows[r];
+        if (!row || row.length < 5) continue;
+
+        const name = (row[1] || '').trim();
+        const npsn = (row[4] || '').trim();
+        if (!name || !npsn) continue;
+
+        profiles.push({
+          name,
+          level: (row[2] || '').trim(),
+          status: (row[3] || '').trim(),
+          npsn,
+          akreditasi: (row[5] || '').trim(),
+          headmaster: (row[6] || '').trim(),
+          address: (row[7] || '').trim(),
+          desa: (row[8] || '').trim(),
+          studentsCount: parseInt((row[9] || '').replace(/[^\d]/g, ''), 10) || 0,
+          teachersCount: parseInt((row[10] || '').replace(/[^\d]/g, ''), 10) || 0,
+          image: (row[12] || '').trim()
+        });
+      }
+
+      if (profiles.length > 0) {
+        cachedSchoolProfiles = profiles;
+        schoolProfilesCacheTimestamp = now;
+        return profiles;
+      }
+    } catch (e) {
+      // lanjut ke endpoint berikutnya
+    }
+  }
+
+  return cachedSchoolProfiles;
+}
+
+/**
+ * Menentukan gambar sampul OG untuk profil sekolah.
+ * - File Google Drive -> Google CDN =s640 (ringan, tajam, < 300KB untuk WhatsApp).
+ * - Folder Google Drive -> ambil foto pertama dari folder.
+ * - URL biasa / lokal -> dipakai langsung.
+ */
+async function resolveSchoolCoverForShare(rawImage: string, origin: string): Promise<string> {
+  const raw = (rawImage || '').trim();
+  if (!raw || raw === '-' || raw === '#') return `${origin}/logo.png`;
+
+  const folderMatch = raw.match(/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([a-zA-Z0-9_-]{15,})/);
+  if (folderMatch && folderMatch[1]) {
+    try {
+      const res = await fetch(`https://drive.google.com/embeddedfolderview?id=${folderMatch[1]}`, {
+        signal: AbortSignal.timeout(3000),
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+          Accept: 'text/html'
+        }
+      });
+      if (res.ok) {
+        const html = await res.text();
+        const matchEntry = html.match(/entry-([a-zA-Z0-9_-]{20,})/) || html.match(/\/file\/d\/([a-zA-Z0-9_-]{20,})/);
+        if (matchEntry && matchEntry[1]) {
+          return `https://lh3.googleusercontent.com/d/${matchEntry[1]}=s640`;
+        }
+      }
+    } catch (e) {
+      // fallback ke logo di bawah
+    }
+    return `${origin}/logo.png`;
+  }
+
+  const driveMatch =
+    raw.match(/googleusercontent\.com\/d\/([a-zA-Z0-9_-]{15,})/) ||
+    raw.match(/\/(?:file\/)?d\/([a-zA-Z0-9_-]{15,})/) ||
+    raw.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+
+  if (driveMatch && driveMatch[1]) {
+    const cleanDriveId = driveMatch[1].replace(/=.*$/, '');
+    return `https://lh3.googleusercontent.com/d/${cleanDriveId}=s640`;
+  }
+
+  if (/^https?:\/\//i.test(raw)) return raw;
+  if (raw.startsWith('/')) return `${origin}${raw}`;
+  return `${origin}/logo.png`;
+}
+
 const ipRequests = new Map<string, { count: number; resetTime: number }>();
 function checkRateLimit(req: any, max = 60, windowMs = 60000): boolean {
   const ip = (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').toString().split(',')[0].trim();
@@ -889,6 +1022,90 @@ export default async function handler(req: any, res: any) {
     const inputParam = (query.id || query.slug || '').toString().trim();
     // Whitelist safe slug / path characters only
     const rawParam = inputParam.replace(/[^a-zA-Z0-9_\/-]/g, '');
+
+    // PROFIL SEKOLAH (Open Graph dinamis untuk WhatsApp / media sosial)
+    const schoolNpsn = (query.npsn || '').toString().replace(/[^0-9]/g, '');
+    const isExplicitSchool = query.type === 'school' || Boolean(schoolNpsn);
+
+    if (isExplicitSchool) {
+      const profiles = await fetchSchoolProfilesForShare();
+      const school = schoolNpsn ? profiles.find((s) => s.npsn === schoolNpsn) : undefined;
+
+      // Jika NPSN tidak ditemukan, alihkan ke beranda (hindari loop rewrite bot).
+      if (!school) {
+        res.writeHead(302, { Location: `${origin}/` });
+        return res.end();
+      }
+
+      const canonicalUrl = `${origin}/sekolah?npsn=${encodeURIComponent(school.npsn)}`;
+
+      const level = school.level.toUpperCase() === 'PAUD' ? 'KB' : (school.level || 'Sekolah');
+      const cleanHeadmaster = (school.headmaster || '').trim().replace(/\.+$/, '');
+      const addressParts = [school.address, school.desa ? `Desa/Kel. ${school.desa}` : '']
+        .filter(Boolean)
+        .join(', ');
+
+      const schoolTitle = `${school.name} - Profil Sekolah | Korwilcam Purwodadi`;
+      const schoolDesc = [
+        `Profil ${school.name} (NPSN ${school.npsn}) - ${level} ${school.status || ''}, Akreditasi ${school.akreditasi || '-'}.`,
+        cleanHeadmaster ? `Kepala Sekolah: ${cleanHeadmaster}.` : '',
+        addressParts ? `Alamat: ${addressParts}.` : '',
+        'Lihat informasi lengkap di Portal Resmi Korwilcam Purwodadi.'
+      ]
+        .filter(Boolean)
+        .join(' ');
+
+      const ogImageUrl = await resolveSchoolCoverForShare(school.image, origin);
+
+      const html = `<!DOCTYPE html>
+<html lang="id" prefix="og: https://ogp.me/ns#">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(schoolTitle)}</title>
+  <meta name="description" content="${escapeHtml(schoolDesc)}">
+
+  <!-- Open Graph / WhatsApp (Gambar Sampul Foto Utama Sekolah) -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Portal Resmi Korwilcam Purwodadi">
+  <meta property="og:title" content="${escapeHtml(schoolTitle)}">
+  <meta property="og:description" content="${escapeHtml(schoolDesc)}">
+  <meta property="og:image" content="${escapeHtml(ogImageUrl)}">
+  <meta property="og:image:secure_url" content="${escapeHtml(ogImageUrl)}">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="640">
+  <meta property="og:image:height" content="420">
+  <meta property="og:image:alt" content="${escapeHtml(school.name)}">
+  <meta property="og:url" content="${escapeHtml(canonicalUrl)}">
+  <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
+  <link rel="image_src" href="${escapeHtml(ogImageUrl)}">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${escapeHtml(schoolTitle)}">
+  <meta name="twitter:description" content="${escapeHtml(schoolDesc)}">
+  <meta name="twitter:image" content="${escapeHtml(ogImageUrl)}">
+
+  <!-- Instant Redirect for Humans -->
+  <meta http-equiv="refresh" content="0;url=${canonicalUrl}">
+  <script>
+    window.location.replace(${JSON.stringify(canonicalUrl)});
+  </script>
+</head>
+<body style="font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; color: #1e293b; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 20px;">
+  <div style="max-width: 500px; text-align: center; background: white; padding: 32px; border-radius: 16px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1);">
+    <h2 style="font-size: 18px; margin-bottom: 12px; color: #0f172a;">${escapeHtml(school.name)}</h2>
+    <p style="font-size: 14px; color: #64748b; margin-bottom: 24px;">Mengalihkan ke profil lengkap sekolah...</p>
+    <a href="${canonicalUrl}" style="display: inline-block; padding: 10px 20px; background: #2563eb; color: white; border-radius: 10px; text-decoration: none; font-weight: bold; font-size: 13px;">Buka Profil Sekolah</a>
+  </div>
+</body>
+</html>`;
+
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+      res.statusCode = 200;
+      return res.end(html);
+    }
 
     if (!rawParam) {
       res.writeHead(302, { Location: '/' });
