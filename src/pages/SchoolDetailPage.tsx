@@ -11,11 +11,9 @@ import {
   GraduationCap,
   Star,
   Building2,
-  Share2,
   ExternalLink,
   ZoomIn,
   X,
-  Check,
   Hash,
   Images
 } from 'lucide-react';
@@ -29,6 +27,8 @@ import {
 } from '../lib/driveHelper';
 import { CurvedHeaderArch } from '../components/CurvedHeaderArch';
 import { PageLoader } from '../components/PageLoader';
+import { WhatsAppIcon } from '../components/SocialIcons';
+import { buildSchoolShareUrl, shareSchoolToWhatsApp } from '../lib/schoolShare';
 
 export const SchoolDetailPage: React.FC = () => {
   const { selectedSchool, setSelectedSchool, setActiveTab, showToast } = useApp();
@@ -37,7 +37,7 @@ export const SchoolDetailPage: React.FC = () => {
   const [folderPhotos, setFolderPhotos] = useState<string[]>([]);
   const [isLoadingFolder, setIsLoadingFolder] = useState(false);
   const [isImageZoomed, setIsImageZoomed] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [isSharing, setIsSharing] = useState(false);
 
   const rawImage = selectedSchool?.image?.trim() || '';
   const isFolder = useMemo(() => isGoogleDriveFolderUrl(rawImage), [rawImage]);
@@ -145,13 +145,19 @@ export const SchoolDetailPage: React.FC = () => {
     setSelectedSchool(null);
   };
 
-  const handleCopy = () => {
-    const directUrl = `${window.location.origin}/sekolah?npsn=${encodeURIComponent((selectedSchool.npsn || selectedSchool.id).trim())}`;
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(`${selectedSchool.name} (NPSN: ${selectedSchool.npsn})\n${directUrl}`);
-      setCopied(true);
-      showToast('Tautan & info sekolah disalin ke clipboard!', 'success');
-      setTimeout(() => setCopied(false), 2500);
+  const handleShareWhatsApp = async () => {
+    if (isSharing) return;
+    setIsSharing(true);
+    try {
+      const shareKey = (selectedSchool.npsn || selectedSchool.id || '').trim();
+      const shareUrl = buildSchoolShareUrl(shareKey);
+      const coverImage = currentSrc || rawImage;
+      await shareSchoolToWhatsApp(selectedSchool, coverImage, shareUrl, showToast);
+    } catch (err) {
+      console.warn('Gagal membagikan profil sekolah ke WhatsApp:', err);
+      showToast('Gagal membagikan profil sekolah. Silakan coba lagi.', 'error');
+    } finally {
+      setIsSharing(false);
     }
   };
 
@@ -453,6 +459,26 @@ export const SchoolDetailPage: React.FC = () => {
                 </div>
               </div>
             </div>
+
+            {/* Callout: Hubungi Admin untuk perubahan data sekolah */}
+            <div className="flex items-center gap-3.5 rounded-3xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50/70 p-4 sm:p-5 shadow-sm">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-500 text-white shadow-md shadow-emerald-500/25">
+                <WhatsAppIcon className="h-5 w-5" />
+              </div>
+              <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2 text-xs font-semibold leading-relaxed text-slate-700 sm:text-sm">
+                <span>Jika terdapat perubahan data sekolah bisa menghubungi melalui</span>
+                <a
+                  href="https://wa.me/6285161717170"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex shrink-0 items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-1.5 text-[11px] font-bold text-white shadow-sm shadow-slate-900/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-black hover:shadow-md hover:shadow-slate-900/30 sm:text-xs"
+                  title="Hubungi Admin via WhatsApp"
+                >
+                  <span>Admin</span>
+                  <ExternalLink className="h-3 w-3 shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                </a>
+              </p>
+            </div>
           </div>
 
           {/* Right Column: Alamat, Google Maps & Aksi */}
@@ -550,20 +576,12 @@ export const SchoolDetailPage: React.FC = () => {
 
               <button
                 type="button"
-                onClick={handleCopy}
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                onClick={handleShareWhatsApp}
+                disabled={isSharing}
+                className="w-full px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:bg-emerald-500/70 disabled:cursor-wait text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm shadow-emerald-500/20"
               >
-                {copied ? (
-                  <>
-                    <Check className="w-4 h-4 text-emerald-600" />
-                    <span>Tautan Tersalin!</span>
-                  </>
-                ) : (
-                  <>
-                    <Share2 className="w-4 h-4" />
-                    <span>Salin Tautan & Info Sekolah</span>
-                  </>
-                )}
+                <WhatsAppIcon className={`w-4 h-4 ${isSharing ? 'animate-pulse' : ''}`} />
+                <span>{isSharing ? 'Menyiapkan Gambar...' : 'Bagikan ke WhatsApp'}</span>
               </button>
 
               <button
