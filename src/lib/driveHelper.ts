@@ -42,6 +42,27 @@ export function isGoogleDriveUrl(url: string): boolean {
 }
 
 /**
+ * Mendeteksi tautan Google Drive yang menunjuk ke SATU file foto (bukan folder).
+ * Format yang didukung:
+ * - https://drive.google.com/file/d/[FILE_ID]/view?usp=sharing
+ * - https://lh3.googleusercontent.com/d/[FILE_ID]
+ * - https://drive.google.com/uc?export=view&id=[FILE_ID]
+ * - https://drive.google.com/thumbnail?id=[FILE_ID]&sz=w1200
+ */
+export function isGoogleDriveFileUrl(url: string): boolean {
+  if (!url || typeof url !== 'string') return false;
+  const trimmed = url.trim();
+
+  if (/\/file\/d\/[a-zA-Z0-9_-]{15,}/i.test(trimmed)) return true;
+  if (/googleusercontent\.com\/d\/[a-zA-Z0-9_-]{15,}/i.test(trimmed)) return true;
+
+  const hasIdParam = /[?&]id=[a-zA-Z0-9_-]{15,}/.test(trimmed);
+  if (hasIdParam && /drive\.google\.com\/(?:uc|thumbnail)\b/i.test(trimmed)) return true;
+
+  return false;
+}
+
+/**
  * Mengonversi link Google Drive apa pun menjadi URL gambar langsung berkecepatan tinggi.
  * Jika parameter size diberikan, Google CDN akan mengompresi dan meresize gambar ke ukuran yang dibutuhkan
  * (mengurangi ukuran data hingga 95%+ dan mempercepat load secara dramatis).

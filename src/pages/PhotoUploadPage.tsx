@@ -18,9 +18,10 @@ import {
 import { 
   getPublicGalleryWebAppUrl, 
   submitPublicPhotoToSheet,
+  isPublicGalleryDriveFileLink,
   PublicGallerySubmitPayload 
 } from '../services/publicGallerySheetService';
-import { isGoogleDriveFolderUrl, extractGoogleDriveFolderId } from '../lib/driveHelper';
+import { isGoogleDriveFolderUrl, extractGoogleDriveFolderId, formatGoogleDriveImageUrl } from '../lib/driveHelper';
 
 const PHOTO_CATEGORIES = [
   'Kegiatan',
@@ -57,11 +58,21 @@ export const PhotoUploadPage: React.FC = () => {
     document.title = 'Upload Foto Kegiatan Pendidikan - Korwilcam Purwodadi';
   }, []);
 
-  // Validasi format link Google Drive Folder
+  // Validasi format link Google Drive: folder album ATAU file foto tunggal
+  const isFileLink = useMemo(() => {
+    return isPublicGalleryDriveFileLink(driveFolderUrl);
+  }, [driveFolderUrl]);
+
   const isValidDriveFolder = useMemo(() => {
     if (!driveFolderUrl.trim()) return false;
+    if (isFileLink) return true;
     return isGoogleDriveFolderUrl(driveFolderUrl) || extractGoogleDriveFolderId(driveFolderUrl) !== null || driveFolderUrl.includes('drive.google.com');
-  }, [driveFolderUrl]);
+  }, [driveFolderUrl, isFileLink]);
+
+  const filePreviewUrl = useMemo(() => {
+    if (!isFileLink) return '';
+    return formatGoogleDriveImageUrl(driveFolderUrl, 400);
+  }, [driveFolderUrl, isFileLink]);
 
   // Daftar nama sekolah unik untuk auto-suggest
   const schoolSuggestions = useMemo(() => {
@@ -93,11 +104,11 @@ export const PhotoUploadPage: React.FC = () => {
       return;
     }
     if (!driveFolderUrl.trim()) {
-      showToast('Harap isi Tautan Link Folder Foto (Google Drive)!', 'error');
+      showToast('Harap isi Tautan Link Folder atau File Foto (Google Drive)!', 'error');
       return;
     }
     if (!isValidDriveFolder) {
-      showToast('Tautan harus berupa link Google Drive (folder penyimpanan foto).', 'error');
+      showToast('Tautan harus berupa link Google Drive (folder album atau file foto).', 'error');
       return;
     }
     if (!schoolName.trim()) {
@@ -213,7 +224,7 @@ export const PhotoUploadPage: React.FC = () => {
                 </div>
               )}
               <div className="flex justify-between">
-                <span className="text-slate-500">Folder Google Drive:</span>
+                <span className="text-slate-500">Sumber Foto Google Drive:</span>
                 <a 
                   href={submittedData.driveFolderUrl} 
                   target="_blank" 
@@ -261,7 +272,7 @@ export const PhotoUploadPage: React.FC = () => {
                     1. Informasi Dokumentasi & Tautan Google Drive
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Judul foto kegiatan, tautan folder Google Drive penyimpanan foto, dan kategori
+                    Judul foto kegiatan, tautan folder atau file foto Google Drive, dan kategori
                   </p>
                 </div>
               </div>
@@ -283,11 +294,11 @@ export const PhotoUploadPage: React.FC = () => {
                   />
                 </div>
 
-                {/* Kolom C: Link Folder Google Drive */}
+                {/* Kolom C: Link Folder / File Foto Google Drive */}
                 <div className="sm:col-span-2 space-y-1.5">
                   <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                     <FolderOpen className="w-3.5 h-3.5 text-blue-600" />
-                    <span>Tautan Link Folder Foto (Google Drive)</span>
+                    <span>Tautan Link Folder atau File Foto (Google Drive)</span>
                     <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -295,15 +306,23 @@ export const PhotoUploadPage: React.FC = () => {
                     required
                     value={driveFolderUrl}
                     onChange={(e) => setDriveFolderUrl(e.target.value)}
-                    placeholder="Contoh: https://drive.google.com/drive/folders/1wGtMzEkBeawdAtehkk..."
+                    placeholder="Folder: https://drive.google.com/drive/folders/... atau File: https://drive.google.com/file/d/.../view"
                     className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"
                   />
 
-                  {/* Pratinjau Folder Google Drive */}
+                  {/* Pratinjau Folder / File Foto Google Drive */}
                   {driveFolderUrl && (
                     <div className="mt-2.5 p-3 bg-slate-50 border border-slate-200 rounded-2xl flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0 shadow-xs">
-                        <Folder className="w-6 h-6" />
+                      <div className="w-12 h-12 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
+                        {filePreviewUrl ? (
+                          <img
+                            src={filePreviewUrl}
+                            alt="Pratinjau file foto Google Drive"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <Folder className="w-6 h-6" />
+                        )}
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
@@ -312,7 +331,7 @@ export const PhotoUploadPage: React.FC = () => {
                           </span>
                           <p className="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
                             <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Tautan Folder {isValidDriveFolder ? 'Terverifikasi' : 'Terdeteksi'}</span>
+                            <span>{isFileLink ? 'File Foto' : 'Tautan Folder'} {isValidDriveFolder ? 'Terverifikasi' : 'Terdeteksi'}</span>
                           </p>
                         </div>
                         <p className="text-xs text-slate-600 truncate mt-1">
@@ -326,7 +345,7 @@ export const PhotoUploadPage: React.FC = () => {
                   <div className="mt-2 p-3 rounded-2xl bg-blue-50/70 border border-blue-200/60 flex items-start gap-2.5 text-xs text-blue-900">
                     <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                     <p className="leading-relaxed">
-                      <strong>Penting:</strong> Pastikan opsi berbagi folder Google Drive diatur ke <strong>"Siapa saja yang memiliki link"</strong> dengan akses <strong>"Pelihat (Viewer)"</strong> agar foto dapat dimuat dan dilihat oleh publik.
+                      <strong>Penting:</strong> Anda dapat mengirim <strong>link folder album</strong> maupun <strong>link satu file foto</strong> Google Drive. Pastikan opsi berbagi diatur ke <strong>"Siapa saja yang memiliki link"</strong> dengan akses <strong>"Pelihat (Viewer)"</strong> agar foto dapat dimuat dan dilihat oleh publik.
                     </p>
                   </div>
                 </div>

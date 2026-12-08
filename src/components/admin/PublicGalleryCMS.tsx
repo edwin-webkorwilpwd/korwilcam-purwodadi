@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { 
   Images, 
   CheckCircle2, 
@@ -23,6 +23,7 @@ import {
   Lock
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { AdminPagination } from './AdminPagination';
 import { 
   PublicGallerySubmission, 
   PUBLIC_GALLERY_SPREADSHEET_URL, 
@@ -31,7 +32,8 @@ import {
   maskPublicGalleryWebAppUrl,
   resolveDefaultPublicGalleryWebAppUrl,
   PUBLIC_GALLERY_GAS_CODE,
-  rescanPublicPhotoFolderInSheet
+  rescanPublicPhotoFolderInSheet,
+  isPublicGalleryDriveFileLink
 } from '../../services/publicGallerySheetService';
 
 export const PublicGalleryCMS: React.FC = () => {
@@ -50,6 +52,11 @@ export const PublicGalleryCMS: React.FC = () => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [scanningId, setScanningId] = useState<string | null>(null);
+
+  // Pagination: 10 kartu per halaman, 5 kartu per baris di layar desktop
+  const ITEMS_PER_PAGE = 10;
+  const [currentPage, setCurrentPage] = useState(1);
+  const listTopRef = useRef<HTMLDivElement | null>(null);
 
   // Modal Webhook GAS State
   const [isGasModalOpen, setIsGasModalOpen] = useState(false);
@@ -88,6 +95,43 @@ export const PublicGalleryCMS: React.FC = () => {
     });
   }, [publicGallerySubmissions, searchQuery, statusFilter]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredSubmissions.length / ITEMS_PER_PAGE));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+
+  // Kembali ke halaman pertama setiap kali filter status atau pencarian berubah
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, statusFilter]);
+
+  // Pastikan halaman tetap valid saat jumlah data berubah (mis. setelah disetujui)
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const paginatedSubmissions = useMemo(() => {
+    const startIndex = (safeCurrentPage - 1) * ITEMS_PER_PAGE;
+    return filteredSubmissions.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredSubmissions, safeCurrentPage]);
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    window.setTimeout(() => {
+      const el = listTopRef.current;
+      if (!el) return;
+      const scrollContainer = el.closest('main') as HTMLElement | null;
+      if (scrollContainer) {
+        const containerRect = scrollContainer.getBoundingClientRect();
+        const listRect = el.getBoundingClientRect();
+        const targetTop = scrollContainer.scrollTop + (listRect.top - containerRect.top) - 16;
+        scrollContainer.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+      } else {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 60);
+  };
+
   const handleRefresh = async () => {
     setIsRefreshing(true);
     try {
@@ -125,6 +169,20 @@ export const PublicGalleryCMS: React.FC = () => {
 
   const handleRescanFolder = async (item: PublicGallerySubmission) => {
     setScanningId(item.id);
+
+    // Link file foto tunggal langsung dibaca sebagai gambar tanpa perlu scan folder.
+    if (isPublicGalleryDriveFileLink(item.driveFolderUrl)) {
+      try {
+        await refreshPublicGalleryFromSheet(true);
+        showToast('Tautan file foto Google Drive berhasil dibaca dan ditampilkan.', 'success');
+      } catch (err: any) {
+        showToast(err.message || 'Gagal memuat ulang data foto.', 'error');
+      } finally {
+        setScanningId(null);
+      }
+      return;
+    }
+
     try {
       const res = await rescanPublicPhotoFolderInSheet(item);
       if (res.success) {
@@ -415,20 +473,22 @@ export const PublicGalleryCMS: React.FC = () => {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredSubmissions.map((item) => {
+        <div ref={listTopRef} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 xl:gap-3.5">
+          {paginatedSubmissions.map((item) => {
             const isUpdating = updatingId === item.id;
+            const isFileLink = isPublicGalleryDriveFileLink(item.driveFolderUrl);
 
             return (
               <div
                 key={item.id}
-                className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4"
+                className="bg-white rounded-3xl p-4 xl:p-3.5 border border-slate-200/80 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-3"
               >
                 <div className="space-y-3">
                   {/* Status Badge & Waktu Kirim */}
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
                     <span
-                      className={`px-3 py-1 rounded-full text-[11px] font-extrabold flex items-center gap-1.5 shadow-xs ${
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold flex items-center gap-1.5 shadow-xs ${
                         item.status === 'Disetujui'
                           ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                           : item.status === 'Ditolak'
@@ -442,20 +502,20 @@ export const PublicGalleryCMS: React.FC = () => {
                       <span>{item.status === 'Pending' ? 'Perlu Disetujui' : item.status}</span>
                     </span>
 
-                    <span className="text-[11px] text-slate-400 font-medium truncate">
+                    <span className="text-[10px] text-slate-400 font-medium truncate">
                       {item.timestamp}
                     </span>
                   </div>
 
                   {/* Foto Sampul Terdeteksi (Opsi B) */}
                   {item.coverImage ? (
-                    <div className="relative h-36 rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 shadow-2xs group">
+                    <div className="relative h-32 xl:h-28 2xl:h-32 rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 shadow-2xs group">
                       <img
                         src={item.coverImage}
                         alt={item.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
-                      <div className="absolute bottom-2 right-2 px-2.5 py-0.5 rounded-md bg-black/75 backdrop-blur-xs text-white text-[10px] font-bold font-mono">
+                      <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-xs text-white text-[10px] font-bold font-mono">
                         {item.images?.length || 1} Foto Terdeteksi
                       </div>
                     </div>
@@ -479,15 +539,15 @@ export const PublicGalleryCMS: React.FC = () => {
 
                   {/* Judul Kegiatan */}
                   <div>
-                    <h3 className="text-base font-black text-slate-900 leading-snug line-clamp-2">
+                    <h3 className="text-sm sm:text-base xl:text-sm font-black text-slate-900 leading-snug line-clamp-2">
                       {item.title}
                     </h3>
-                    <div className="flex flex-wrap items-center gap-2 mt-2">
+                    <div className="flex flex-wrap items-center gap-1.5 mt-2">
                       <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-extrabold uppercase">
                         {item.category}
                       </span>
                       {item.eventDate && (
-                        <span className="text-[11px] text-slate-500 flex items-center gap-1">
+                        <span className="text-[10px] text-slate-500 flex items-center gap-1">
                           <Calendar className="w-3 h-3 text-slate-400" />
                           <span>{item.eventDate}</span>
                         </span>
@@ -496,30 +556,30 @@ export const PublicGalleryCMS: React.FC = () => {
                   </div>
 
                   {/* Asal Sekolah / Pengirim */}
-                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-                    <div className="flex items-center gap-1.5 text-slate-700 font-bold text-xs">
+                  <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                    <div className="flex items-center gap-1.5 text-slate-700 font-bold text-[11px]">
                       <SchoolIcon className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                       <span className="truncate">{item.schoolName || 'Tidak disebutkan'}</span>
                     </div>
                     {item.description && (
-                      <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
+                      <p className="text-[10px] text-slate-500 line-clamp-2 leading-relaxed">
                         {item.description}
                       </p>
                     )}
                   </div>
 
                   {/* Tombol Buka Link Google Drive & Pindai Ulang */}
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     {item.driveFolderUrl && (
                       <a
                         href={item.driveFolderUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition-all border border-blue-200/60 cursor-pointer"
+                        className="flex-1 min-w-0 inline-flex items-center justify-center gap-1 py-2 px-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold transition-all border border-blue-200/60 cursor-pointer"
                       >
-                        <FolderOpen className="w-3.5 h-3.5 text-blue-600" />
-                        <span className="truncate">Folder Drive</span>
-                        <ExternalLink className="w-3 h-3 ml-auto text-blue-400" />
+                        <FolderOpen className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                        <span className="truncate">{isFileLink ? 'Buka Foto' : 'Folder Drive'}</span>
+                        <ExternalLink className="w-3 h-3 ml-auto text-blue-400 shrink-0" />
                       </a>
                     )}
 
@@ -527,26 +587,26 @@ export const PublicGalleryCMS: React.FC = () => {
                       type="button"
                       onClick={() => handleRescanFolder(item)}
                       disabled={scanningId === item.id}
-                      className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all border border-slate-200 cursor-pointer disabled:opacity-50 shrink-0"
-                      title="Pindai ulang foto di dalam folder Google Drive"
+                      className="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition-all border border-slate-200 cursor-pointer disabled:opacity-50 shrink-0"
+                      title={isFileLink ? 'Muat ulang data file foto Google Drive' : 'Pindai ulang foto di dalam folder Google Drive'}
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${scanningId === item.id ? 'animate-spin text-blue-600' : 'text-slate-500'}`} />
-                      <span>{scanningId === item.id ? 'Memindai...' : 'Pindai Foto'}</span>
+                      <span className="hidden 2xl:inline">{scanningId === item.id ? 'Memuat...' : (isFileLink ? 'Muat Ulang' : 'Pindai Foto')}</span>
                     </button>
                   </div>
                 </div>
 
                 {/* Tombol Aksi Moderasi (Setujui / Tolak / Kembalikan ke Pending) */}
-                <div className="pt-3 border-t border-slate-100 flex items-center gap-2">
+                <div className="pt-3 border-t border-slate-100 flex items-center gap-1.5">
                   {item.status !== 'Disetujui' && (
                     <button
                       type="button"
                       onClick={() => handleUpdateStatus(item, 'Disetujui')}
                       disabled={isUpdating}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50"
+                      className="flex-1 min-w-0 inline-flex items-center justify-center gap-1 py-2.5 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-[11px] font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50"
                       title="Setujui agar tampil di website utama"
                     >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                       <span>{isUpdating ? 'Menyimpan...' : 'Setujui'}</span>
                     </button>
                   )}
@@ -556,10 +616,10 @@ export const PublicGalleryCMS: React.FC = () => {
                       type="button"
                       onClick={() => handleUpdateStatus(item, 'Ditolak')}
                       disabled={isUpdating}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 active:scale-95 text-xs font-bold transition-all cursor-pointer disabled:opacity-50"
+                      className="flex-1 min-w-0 inline-flex items-center justify-center gap-1 py-2.5 px-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 active:scale-95 text-[11px] font-bold transition-all cursor-pointer disabled:opacity-50"
                       title="Tolak kiriman foto"
                     >
-                      <XCircle className="w-3.5 h-3.5 text-rose-600" />
+                      <XCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
                       <span>{isUpdating ? 'Menyimpan...' : 'Tolak'}</span>
                     </button>
                   )}
@@ -569,17 +629,27 @@ export const PublicGalleryCMS: React.FC = () => {
                       type="button"
                       onClick={() => handleUpdateStatus(item, 'Pending')}
                       disabled={isUpdating}
-                      className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 active:scale-95 text-xs font-bold transition-all cursor-pointer disabled:opacity-50 shrink-0"
+                      className="inline-flex items-center justify-center gap-1 py-2.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 active:scale-95 text-[11px] font-bold transition-all cursor-pointer disabled:opacity-50 shrink-0"
                       title="Kembalikan status ke Perlu Disetujui"
                     >
-                      <Clock className="w-3.5 h-3.5 text-amber-600" />
-                      <span className="hidden sm:inline text-[11px]">Pending</span>
+                      <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                      <span className="hidden sm:inline text-[10px]">Pending</span>
                     </button>
                   )}
                 </div>
               </div>
             );
           })}
+          </div>
+
+          <AdminPagination
+            currentPage={safeCurrentPage}
+            totalItems={filteredSubmissions.length}
+            itemsPerPage={ITEMS_PER_PAGE}
+            itemLabel="pengajuan foto"
+            onPageChange={handlePageChange}
+            className="rounded-3xl border border-slate-200/80 shadow-xs"
+          />
         </div>
       )}
 

@@ -21,6 +21,7 @@ import { getGallerySlug } from '../lib/galleryHelper';
 import { GalleryCard } from '../components/GalleryCard';
 import { 
   isGoogleDriveFolderUrl, 
+  isGoogleDriveFileUrl,
   isGoogleDriveUrl,
   formatGoogleDriveImageUrl,
   getGoogleDriveFolderViewUrl,
@@ -61,10 +62,17 @@ export const GalleryDetailPage: React.FC = () => {
 
   const cleanDescription = meta.cleanDescription || selectedGallery?.description || '';
 
-  // Deteksi tautan folder database Google Drive jika ada
+  // Deteksi tautan folder database Google Drive jika ada (link file foto tunggal tidak dipindai sebagai folder)
   const folderUrl = useMemo(() => {
     if (!selectedGallery) return '';
-    return selectedGallery.driveFolderUrl || meta.driveFolderUrl || (isGoogleDriveFolderUrl(selectedGallery.image) ? selectedGallery.image : '');
+    const sourceUrl = selectedGallery.driveFolderUrl || meta.driveFolderUrl || '';
+    if (sourceUrl) {
+      return isGoogleDriveFileUrl(sourceUrl) ? '' : sourceUrl;
+    }
+    if (isGoogleDriveFolderUrl(selectedGallery.image) && !isGoogleDriveFileUrl(selectedGallery.image)) {
+      return selectedGallery.image;
+    }
+    return '';
   }, [selectedGallery, meta]);
 
   // Daftar foto dasar dari database/snapshot awal

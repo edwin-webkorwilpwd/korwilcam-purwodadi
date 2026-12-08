@@ -1,6 +1,11 @@
 import { GalleryItem } from '../types';
 import { parseCSV } from './googleSheetService';
-import { extractGoogleDriveFolderId, formatGoogleDriveImageUrl } from '../lib/driveHelper';
+import {
+  extractGoogleDriveFolderId,
+  extractGoogleDriveId,
+  isGoogleDriveFileUrl,
+  isGoogleDriveUrl
+} from '../lib/driveHelper';
 
 export const PUBLIC_GALLERY_SPREADSHEET_ID = '11cTU4NQt3aq9SpCc9hWbdvIOSg4gYRqGKR22WyI1n9g';
 export const PUBLIC_GALLERY_SHEET_GID = '0';
@@ -8,8 +13,8 @@ export const PUBLIC_GALLERY_CSV_URL = `https://docs.google.com/spreadsheets/d/${
 export const PUBLIC_GALLERY_GVIZ_URL = `https://docs.google.com/spreadsheets/d/${PUBLIC_GALLERY_SPREADSHEET_ID}/gviz/tq?tqx=out:csv&gid=${PUBLIC_GALLERY_SHEET_GID}`;
 export const PUBLIC_GALLERY_SPREADSHEET_URL = `https://docs.google.com/spreadsheets/d/${PUBLIC_GALLERY_SPREADSHEET_ID}/edit?gid=${PUBLIC_GALLERY_SHEET_GID}#gid=${PUBLIC_GALLERY_SHEET_GID}`;
 
-export const PUBLIC_GALLERY_CACHE_KEY = 'korwilcam_public_gallery_cache_v1';
-export const PUBLIC_GALLERY_CACHE_TIMESTAMP_KEY = 'korwilcam_public_gallery_last_fetch_v1';
+export const PUBLIC_GALLERY_CACHE_KEY = 'korwilcam_public_gallery_cache_v2';
+export const PUBLIC_GALLERY_CACHE_TIMESTAMP_KEY = 'korwilcam_public_gallery_last_fetch_v2';
 export const PUBLIC_GALLERY_CACHE_TTL_MS = 60 * 1000; // 1 Menit Cache TTL
 export const PUBLIC_GALLERY_OVERRIDES_KEY = 'korwilcam_public_gallery_overrides_v1';
 
@@ -66,7 +71,7 @@ export interface PublicGallerySubmission {
   rowIndex: number;
   timestamp: string;          // Kolom A: Timestamp
   title: string;              // Kolom B: Judul Dokumentasi
-  driveFolderUrl: string;     // Kolom C: Link Folder Foto ( Gdrive )
+  driveFolderUrl: string;     // Kolom C: Link Folder/File Foto ( Gdrive )
   eventDate: string;          // Kolom D: Tanggal Kegiatan
   category: string;           // Kolom E: Kategori Kegiatan
   description: string;        // Kolom F: Deskripsi Singkat
@@ -113,6 +118,66 @@ export function setPublicGalleryWebAppUrl(url: string): void {
       localStorage.removeItem(PUBLIC_GALLERY_WEBAPP_STORAGE_KEY);
     }
   } catch {}
+}
+
+/**
+ * True jika tautan Google Drive berupa folder (bukan file foto tunggal).
+ */
+export function isPublicGalleryDriveFolderLink(url: string): boolean {
+  const trimmed = (url || '').trim();
+  return Boolean(trimmed) && /\/folders\//i.test(trimmed);
+}
+
+/**
+ * True jika tautan Google Drive berupa file foto tunggal (format /file/d/... atau ?id=...).
+ */
+export function isPublicGalleryDriveFileLink(url: string): boolean {
+  const trimmed = (url || '').trim();
+  if (!trimmed || isPublicGalleryDriveFolderLink(trimmed)) return false;
+  if (!isGoogleDriveUrl(trimmed)) return false;
+  if (isGoogleDriveFileUrl(trimmed)) return true;
+  // Tautan lama seperti drive.google.com/open?id=... tetap didukung
+  return Boolean(extractGoogleDriveId(trimmed));
+}
+
+/**
+ * Mengambil ID Google Drive dari tautan folder maupun file foto.
+ */
+export function extractPublicGalleryDriveId(url: string): string | null {
+  const trimmed = (url || '').trim();
+  if (!trimmed) return null;
+  return extractGoogleDriveFolderId(trimmed) || extractGoogleDriveId(trimmed);
+}
+
+/**
+ * Mengubah satu atau beberapa tautan FILE foto Google Drive di dalam sel spreadsheet
+ * menjadi daftar URL gambar langsung (lh3). Mendukung pemisah koma, titik koma, atau baris baru.
+ */
+export function extractPublicGalleryDriveImageUrls(url: string): string[] {
+  const text = (url || '').trim();
+  if (!text) return [];
+
+  const ids = new Set<string>();
+  const patterns = [
+    /\/file\/d\/([a-zA-Z0-9_-]{15,})/g,
+    /googleusercontent\.com\/d\/([a-zA-Z0-9_-]{15,})/g
+  ];
+
+  for (const pattern of patterns) {
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(text)) !== null) {
+      if (match[1]) ids.add(match[1]);
+    }
+  }
+
+  // Format https://drive.google.com/uc?export=view&id=... atau /thumbnail?id=...
+  const idParamPattern = /[?&]id=([a-zA-Z0-9_-]{15,})/g;
+  let idMatch: RegExpExecArray | null;
+  while ((idMatch = idParamPattern.exec(text)) !== null) {
+    if (idMatch[1]) ids.add(idMatch[1]);
+  }
+
+  return Array.from(ids).map((id) => `https://lh3.googleusercontent.com/d/${id}`);
 }
 
 export interface PublicGalleryStatusOverride {
@@ -162,7 +227,7 @@ export function savePublicGalleryStatusOverride(
     if (submission.id) {
       overrides[submission.id] = entry;
     }
-    const folderId = extractGoogleDriveFolderId(submission.driveFolderUrl || '');
+    const folderId = extractPublicGalleryDriveId(submission.driveFolderUrl || '');
     if (folderId) {
       overrides[`folder_${folderId}`] = entry;
     }
@@ -185,7 +250,7 @@ export function findStatusOverride(
     if (item.id && overrides[item.id]) {
       return overrides[item.id];
     }
-    const folderId = extractGoogleDriveFolderId(item.driveFolderUrl || '');
+    const folderId = extractPublicGalleryDriveId(item.driveFolderUrl || '');
     if (folderId && overrides[`folder_${folderId}`]) {
       return overrides[`folder_${folderId}`];
     }
@@ -330,6 +395,19 @@ export async function fetchPublicGallerySubmissions(forceRefresh = false): Promi
       images = [coverImage, ...images];
     }
 
+    // Dukungan tautan FILE foto Google Drive tunggal maupun beberapa file dalam satu sel.
+    // Foto langsung ditampilkan meskipun pemindaian GAS belum mengisi kolom I/J.
+    let finalCover = coverImage.startsWith('http') ? coverImage : '';
+    if (images.length === 0 && isPublicGalleryDriveFileLink(driveFolderUrl)) {
+      const directFileImages = extractPublicGalleryDriveImageUrls(driveFolderUrl);
+      if (directFileImages.length > 0) {
+        images = directFileImages;
+      }
+    }
+    if (!finalCover && images.length > 0) {
+      finalCover = images[0];
+    }
+
     const subItem: PublicGallerySubmission = {
       id: `pub-sub-${i}-${timestamp.replace(/[^0-9]/g, '')}`,
       rowIndex: i + 1, // 1-based row index in spreadsheet
@@ -341,7 +419,7 @@ export async function fetchPublicGallerySubmissions(forceRefresh = false): Promi
       description,
       schoolName,
       status,
-      coverImage: coverImage.startsWith('http') ? coverImage : undefined,
+      coverImage: finalCover || undefined,
       images: images.length > 0 ? images : undefined
     };
 
@@ -372,16 +450,21 @@ export function convertPublicSubmissionsToGalleryItems(submissions: PublicGaller
     const validCover = (s.coverImage && s.coverImage.startsWith('http')) 
       ? s.coverImage 
       : (s.images && s.images[0] ? s.images[0] : '');
+    // Fallback: satu atau beberapa tautan file foto Google Drive tunggal (Kolom C)
+    const fallbackFileImages = !validCover && isPublicGalleryDriveFileLink(s.driveFolderUrl)
+      ? extractPublicGalleryDriveImageUrls(s.driveFolderUrl)
+      : [];
+    const finalCover = validCover || fallbackFileImages[0] || '';
 
     const imagesList = Array.isArray(s.images) && s.images.length > 0 
       ? s.images 
-      : (validCover ? [validCover] : []);
+      : (fallbackFileImages.length > 0 ? fallbackFileImages : (finalCover ? [finalCover] : []));
 
     return {
       id: `public-gal-${s.rowIndex}-${s.timestamp.replace(/[^0-9]/g, '') || idx}`,
       title: s.title,
       category: s.category || 'Kegiatan',
-      image: validCover,
+      image: finalCover,
       images: imagesList,
       driveFolderUrl: s.driveFolderUrl,
       description: s.description || `Dokumentasi kegiatan resmi ${s.title} dari ${s.schoolName || 'Kontributor Sekolah'}.`,
@@ -528,6 +611,19 @@ export async function updatePublicPhotoStatusInSheet(
 export async function rescanPublicPhotoFolderInSheet(
   submission: PublicGallerySubmission
 ): Promise<{ success: boolean; message: string; coverImage?: string; images?: string[] }> {
+  // Tautan file foto tunggal tidak perlu dipindai folder: langsung dibaca sebagai gambar.
+  if (isPublicGalleryDriveFileLink(submission.driveFolderUrl)) {
+    const directImages = extractPublicGalleryDriveImageUrls(submission.driveFolderUrl);
+    return {
+      success: true,
+      message: directImages.length > 1
+        ? `${directImages.length} tautan file foto Google Drive berhasil dibaca.`
+        : 'Tautan file foto Google Drive berhasil dibaca.',
+      coverImage: directImages[0] || '',
+      images: directImages
+    };
+  }
+
   const gasUrl = getPublicGalleryWebAppUrl();
 
   const bodyData = {
@@ -620,7 +716,7 @@ export const PUBLIC_GALLERY_GAS_CODE = `/**
  * PEMETAAN KOLOM RESMI:
  * Kolom A (1) : Timestamp
  * Kolom B (2) : Judul Dokumentasi
- * Kolom C (3) : Link Folder Foto ( Gdrive )
+ * Kolom C (3) : Link Folder/File Foto ( Gdrive )
  * Kolom D (4) : Tanggal Kegiatan
  * Kolom E (5) : Kategori Kegiatan
  * Kolom F (6) : Deskripsi Singkat
@@ -667,10 +763,10 @@ function doPost(e) {
       var status = 'Pending'; // Default status menunggu verifikasi admin
 
       if (!title || !driveFolderUrl) {
-        return createJsonResponse({ status: 'error', message: 'Judul Dokumentasi dan Link Folder Google Drive wajib diisi!' });
+        return createJsonResponse({ status: 'error', message: 'Judul Dokumentasi dan Link Folder/File Foto Google Drive wajib diisi!' });
       }
 
-      // PINDAI OTOMATIS FOTO DI DALAM FOLDER GOOGLE DRIVE (OPSI B)
+      // PINDAI OTOMATIS FOTO (MENDUKUNG LINK FOLDER MAUPUN LINK FILE TUNGGAL)
       var scanned = scanGoogleDriveFolder(driveFolderUrl);
       var coverImage = scanned.coverImage || '';
       var imagesJson = JSON.stringify(scanned.images || []);
@@ -859,6 +955,26 @@ function pindaiSemuaBaris() {
  * Memindai isi folder Google Drive untuk mengambil foto-foto kegiatan
  */
 function scanGoogleDriveFolder(folderUrl) {
+  var rawLink = folderUrl ? folderUrl.toString().trim() : '';
+
+  // DUKUNGAN LINK FILE FOTO TUNGGAL (BUKAN FOLDER)
+  // Contoh: https://drive.google.com/file/d/{ID}/view?usp=sharing
+  var fileMatch = rawLink.match(/\/file\/d\/([a-zA-Z0-9_-]{15,})/);
+  if (!fileMatch) {
+    fileMatch = rawLink.match(/googleusercontent\.com\/d\/([a-zA-Z0-9_-]{15,})/);
+  }
+  if (!fileMatch && /drive\.google\.com\/(?:uc|thumbnail)/i.test(rawLink)) {
+    fileMatch = rawLink.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+  }
+  if (fileMatch && fileMatch[1]) {
+    var directPhotoUrl = 'https://lh3.googleusercontent.com/d/' + fileMatch[1];
+    return {
+      coverImage: directPhotoUrl,
+      images: [directPhotoUrl],
+      totalPhotos: 1
+    };
+  }
+
   var folderId = extractDriveFolderId(folderUrl);
   if (!folderId) return { coverImage: '', images: [], totalPhotos: 0 };
 
@@ -938,6 +1054,8 @@ function extractDriveFolderId(url) {
   var str = url.toString().trim();
   var matchFolder = str.match(/\/folders\/([a-zA-Z0-9_-]{15,})/);
   if (matchFolder && matchFolder[1]) return matchFolder[1];
+  var matchFile = str.match(/\/file\/d\/([a-zA-Z0-9_-]{15,})/);
+  if (matchFile && matchFile[1]) return matchFile[1];
   var matchId = str.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
   if (matchId && matchId[1]) return matchId[1];
   return '';
