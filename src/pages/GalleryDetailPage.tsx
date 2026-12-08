@@ -508,18 +508,18 @@ export const GalleryDetailPage: React.FC = () => {
 
         {/* SECTION 1: SLIDE SHOW FOTO DOKUMENTASI KEGIATAN UTAMA */}
         {totalPhotos > 0 && (
-          <div className="bg-slate-950 rounded-3xl overflow-hidden shadow-xl border border-slate-900 flex flex-col">
+          <div className="bg-white/75 backdrop-blur-xl rounded-3xl overflow-hidden shadow-[0_24px_70px_rgba(15,23,42,0.10)] border border-white/90 ring-1 ring-slate-200/60 flex flex-col">
             {/* Top Bar for Album Context */}
-            <div className="px-4 py-2.5 bg-gradient-to-r from-blue-900/90 via-indigo-950/80 to-slate-950 text-white border-b border-white/10 flex items-center justify-between text-xs">
+            <div className="px-4 py-3 bg-white/70 backdrop-blur-md text-slate-700 border-b border-slate-200/70 flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
-                <Images className="w-3.5 h-3.5 text-amber-400" />
-                <span className="font-bold text-slate-200">Dokumentasi Foto Kegiatan</span>
-                <span className="text-slate-400 hidden sm:inline">• Seluruh foto dimuat langsung dengan resolusi tinggi</span>
+                <Images className="w-3.5 h-3.5 text-blue-600" />
+                <span className="font-bold text-slate-800">Dokumentasi Foto Kegiatan</span>
+                <span className="text-slate-500 hidden sm:inline">• Seluruh foto dimuat langsung dengan resolusi tinggi</span>
               </div>
             </div>
 
             {/* Main Photo Viewing Area */}
-            <div className="relative w-full h-[360px] sm:h-[480px] lg:h-[580px] bg-black flex items-center justify-center group overflow-hidden select-none">
+            <div className="relative w-full h-[360px] sm:h-[480px] lg:h-[580px] bg-gradient-to-br from-slate-50 via-white to-blue-50/70 flex items-center justify-center group overflow-hidden select-none">
               <img
                 src={currentPhoto}
                 alt={`${selectedGallery.title} - Foto ${activePhotoIndex + 1}`}
@@ -527,8 +527,8 @@ export const GalleryDetailPage: React.FC = () => {
               />
 
               {/* Photo Counter Pill */}
-              <div className="absolute top-4 left-4 z-10 px-3.5 py-1.5 rounded-full bg-black/60 backdrop-blur-md text-white text-xs font-bold flex items-center gap-2 border border-white/10">
-                <Images className="w-3.5 h-3.5 text-amber-400" />
+              <div className="absolute top-4 left-4 z-10 px-3.5 py-1.5 rounded-full bg-white/85 backdrop-blur-md text-slate-700 text-xs font-bold flex items-center gap-2 border border-white shadow-[0_8px_24px_rgba(15,23,42,0.08)]">
+                <Images className="w-3.5 h-3.5 text-blue-600" />
                 <span>Foto {activePhotoIndex + 1} dari {totalPhotos}</span>
               </div>
 
@@ -536,27 +536,27 @@ export const GalleryDetailPage: React.FC = () => {
               <div className="absolute top-4 right-4 z-10 flex items-center gap-2">
                 <button
                   onClick={() => setIsLightboxOpen(true)}
-                  className="p-2 sm:px-3 sm:py-1.5 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md text-white text-xs font-bold flex items-center gap-1.5 border border-white/10 transition-all hover:scale-105"
+                  className="p-2 sm:px-3 sm:py-1.5 rounded-full bg-white/85 hover:bg-white backdrop-blur-md text-slate-700 text-xs font-bold flex items-center gap-1.5 border border-white shadow-[0_8px_24px_rgba(15,23,42,0.08)] transition-all hover:scale-105"
                   title="Perbesar Layar Penuh (Fullscreen)"
                 >
-                  <Maximize2 className="w-4 h-4 text-amber-400" />
+                  <Maximize2 className="w-4 h-4 text-blue-600" />
                   <span className="hidden sm:inline">Layar Penuh</span>
                 </button>
 
                 <button
                   onClick={() => handleDownloadPhoto(currentPhoto, activePhotoIndex)}
                   disabled={isDownloading}
-                  className="p-2 sm:px-3 sm:py-1.5 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md text-white text-xs font-bold flex items-center gap-1.5 border border-white/10 transition-all hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="p-2 sm:px-3 sm:py-1.5 rounded-full bg-white/85 hover:bg-white backdrop-blur-md text-slate-700 text-xs font-bold flex items-center gap-1.5 border border-white shadow-[0_8px_24px_rgba(15,23,42,0.08)] transition-all hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
                   title="Unduh foto yang sedang ditampilkan"
                 >
                   {isDownloading ? (
                     <>
-                      <Loader2 className="w-4 h-4 text-emerald-400 animate-spin" />
+                      <Loader2 className="w-4 h-4 text-emerald-600 animate-spin" />
                       <span className="hidden sm:inline">Mengunduh...</span>
                     </>
                   ) : (
                     <>
-                      <Download className="w-4 h-4 text-emerald-400" />
+                      <Download className="w-4 h-4 text-emerald-600" />
                       <span className="hidden sm:inline">Unduh Foto</span>
                     </>
                   )}
@@ -567,7 +567,7 @@ export const GalleryDetailPage: React.FC = () => {
               {totalPhotos > 1 && (
                 <button
                   onClick={() => setActivePhotoIndex((prev) => (prev > 0 ? prev - 1 : totalPhotos - 1))}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center backdrop-blur-md border border-white/15 transition-all hover:scale-110 shadow-lg"
+                  className="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/85 hover:bg-white text-slate-700 flex items-center justify-center backdrop-blur-md border border-white shadow-lg shadow-slate-900/10 transition-all hover:scale-110"
                   title="Foto Sebelumnya"
                 >
                   <ChevronLeft className="w-7 h-7" />
@@ -578,7 +578,7 @@ export const GalleryDetailPage: React.FC = () => {
               {totalPhotos > 1 && (
                 <button
                   onClick={() => setActivePhotoIndex((prev) => (prev < totalPhotos - 1 ? prev + 1 : 0))}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center backdrop-blur-md border border-white/15 transition-all hover:scale-110 shadow-lg"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/85 hover:bg-white text-slate-700 flex items-center justify-center backdrop-blur-md border border-white shadow-lg shadow-slate-900/10 transition-all hover:scale-110"
                   title="Foto Selanjutnya"
                 >
                   <ChevronRight className="w-7 h-7" />
@@ -588,24 +588,24 @@ export const GalleryDetailPage: React.FC = () => {
 
             {/* Bottom Thumbnails Strip (Jika foto > 1) */}
             {totalPhotos > 1 && (
-              <div className="p-4 sm:p-5 bg-slate-900 border-t border-slate-800">
-                <div className="flex items-center justify-between pb-2 text-xs text-slate-400">
-                  <span className="font-semibold text-slate-300">Pilih Foto untuk Ditampilkan:</span>
+              <div className="p-4 sm:p-5 bg-white/70 backdrop-blur-md border-t border-slate-200/70">
+                <div className="flex items-center justify-between pb-2 text-xs text-slate-500">
+                  <span className="font-semibold text-slate-700">Pilih Foto untuk Ditampilkan:</span>
                   <span>{activePhotoIndex + 1} / {totalPhotos}</span>
                 </div>
-                <div className="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-slate-700">
+                <div className="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-slate-300">
                   {albumPhotos.map((photo, idx) => (
                     <button
                       key={idx}
                       onClick={() => setActivePhotoIndex(idx)}
                       className={`relative w-20 h-14 sm:w-28 sm:h-20 rounded-2xl overflow-hidden shrink-0 transition-all duration-200 ${
                         activePhotoIndex === idx
-                          ? 'ring-3 ring-amber-400 scale-105 shadow-lg shadow-amber-500/20 opacity-100'
-                          : 'opacity-50 hover:opacity-90 hover:scale-102'
+                          ? 'ring-3 ring-blue-500 scale-105 shadow-lg shadow-blue-500/20 opacity-100'
+                          : 'opacity-55 hover:opacity-90 hover:scale-102'
                       }`}
                     >
                       <img src={photo} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
-                      <span className="absolute bottom-1 right-1.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-black/70 text-white font-mono">
+                      <span className="absolute bottom-1 right-1.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-white/90 text-slate-700 border border-slate-200/80 font-mono shadow-sm">
                         #{idx + 1}
                       </span>
                     </button>
@@ -618,14 +618,14 @@ export const GalleryDetailPage: React.FC = () => {
 
         {/* JIKA FOTO BELUM TERSEDIA / SEDANG DIPROSES */}
         {totalPhotos === 0 && (
-          <div className="bg-slate-950 rounded-3xl p-12 sm:p-16 text-center border border-slate-900 text-white space-y-4 shadow-xl">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-white/10 flex items-center justify-center text-amber-400">
+          <div className="bg-white/80 backdrop-blur-xl rounded-3xl p-12 sm:p-16 text-center border border-white/90 ring-1 ring-slate-200/60 text-slate-800 space-y-4 shadow-[0_24px_70px_rgba(15,23,42,0.10)]">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
               <Images className="w-8 h-8" />
             </div>
-            <h3 className="text-lg sm:text-xl font-bold text-slate-100">
+            <h3 className="text-lg sm:text-xl font-bold text-slate-900">
               Dokumentasi Foto Sedang Disinkronkan
             </h3>
-            <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
               Foto dokumentasi kegiatan dari album ini sedang dalam antrean pemindaian cloud. Anda juga dapat membuka langsung foldernya di Google Drive.
             </p>
             {folderUrl && (
@@ -636,9 +636,9 @@ export const GalleryDetailPage: React.FC = () => {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-md"
                 >
-                  <FolderOpen className="w-4 h-4 text-amber-300" />
+                  <FolderOpen className="w-4 h-4 text-blue-100" />
                   <span>Buka di Google Drive</span>
-                  <ExternalLink className="w-3.5 h-3.5 text-blue-200" />
+                  <ExternalLink className="w-3.5 h-3.5 text-blue-100" />
                 </a>
               </div>
             )}
@@ -685,19 +685,19 @@ export const GalleryDetailPage: React.FC = () => {
       {/* LIGHTBOX VIEWER MODAL (LAYAR PENUH) */}
       {isLightboxOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col justify-between animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 bg-white/90 backdrop-blur-2xl flex flex-col justify-between animate-in fade-in duration-200"
           onClick={() => setIsLightboxOpen(false)}
         >
           {/* Lightbox Top Bar */}
           <div 
-            className="px-6 py-4 flex items-center justify-between gap-4 border-b border-white/10 bg-black/40"
+            className="px-6 py-4 flex items-center justify-between gap-4 border-b border-slate-200/70 bg-white/80 backdrop-blur-md"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="text-white min-w-0">
-              <span className="text-xs text-amber-400 font-mono block">
+            <div className="text-slate-800 min-w-0">
+              <span className="text-xs text-blue-600 font-mono block">
                 Foto {activePhotoIndex + 1} dari {totalPhotos}
               </span>
-              <h4 className="text-sm font-bold truncate max-w-xl text-slate-200">
+              <h4 className="text-sm font-bold truncate max-w-xl text-slate-800">
                 {selectedGallery.title}
               </h4>
             </div>
@@ -706,17 +706,17 @@ export const GalleryDetailPage: React.FC = () => {
               <button
                 onClick={() => handleDownloadPhoto(currentPhoto, activePhotoIndex)}
                 disabled={isDownloading}
-                className="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-3.5 py-1.5 rounded-full bg-white/90 hover:bg-white text-slate-700 border border-slate-200/80 shadow-sm text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 title="Unduh foto ini"
               >
                 {isDownloading ? (
                   <>
-                    <Loader2 className="w-4 h-4 text-emerald-400 animate-spin" />
+                    <Loader2 className="w-4 h-4 text-emerald-600 animate-spin" />
                     <span className="hidden sm:inline">Mengunduh...</span>
                   </>
                 ) : (
                   <>
-                    <Download className="w-4 h-4 text-emerald-400" />
+                    <Download className="w-4 h-4 text-emerald-600" />
                     <span className="hidden sm:inline">Unduh</span>
                   </>
                 )}
@@ -724,7 +724,7 @@ export const GalleryDetailPage: React.FC = () => {
 
               <button
                 onClick={() => setIsLightboxOpen(false)}
-                className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
+                className="w-9 h-9 rounded-full bg-white/90 hover:bg-white text-slate-600 border border-slate-200/80 shadow-sm flex items-center justify-center transition-colors"
                 title="Tutup Layar Penuh (Esc)"
               >
                 <X className="w-5 h-5" />
@@ -740,14 +740,14 @@ export const GalleryDetailPage: React.FC = () => {
             <img
               src={currentPhoto}
               alt={`${selectedGallery.title} - Fullscreen ${activePhotoIndex + 1}`}
-              className="max-w-full max-h-[80vh] object-contain rounded-xl select-none shadow-2xl transition-transform duration-300"
+              className="max-w-full max-h-[80vh] object-contain rounded-xl select-none shadow-2xl shadow-slate-900/20 ring-1 ring-white/80 transition-transform duration-300"
             />
 
             {/* Prev Arrow */}
             {totalPhotos > 1 && (
               <button
                 onClick={() => setActivePhotoIndex((prev) => (prev > 0 ? prev - 1 : totalPhotos - 1))}
-                className="absolute left-6 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center backdrop-blur-md border border-white/15 transition-transform hover:scale-110"
+                className="absolute left-6 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/90 hover:bg-white text-slate-700 flex items-center justify-center backdrop-blur-md border border-white shadow-lg shadow-slate-900/10 transition-transform hover:scale-110"
                 title="Foto Sebelumnya"
               >
                 <ChevronLeft className="w-7 h-7" />
@@ -758,7 +758,7 @@ export const GalleryDetailPage: React.FC = () => {
             {totalPhotos > 1 && (
               <button
                 onClick={() => setActivePhotoIndex((prev) => (prev < totalPhotos - 1 ? prev + 1 : 0))}
-                className="absolute right-6 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center backdrop-blur-md border border-white/15 transition-transform hover:scale-110"
+                className="absolute right-6 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/90 hover:bg-white text-slate-700 flex items-center justify-center backdrop-blur-md border border-white shadow-lg shadow-slate-900/10 transition-transform hover:scale-110"
                 title="Foto Selanjutnya"
               >
                 <ChevronRight className="w-7 h-7" />
@@ -769,7 +769,7 @@ export const GalleryDetailPage: React.FC = () => {
           {/* Lightbox Bottom Strip (Thumbnails) */}
           {totalPhotos > 1 && (
             <div 
-              className="px-6 py-3 border-t border-white/10 bg-black/40 overflow-x-auto flex items-center justify-center gap-2"
+              className="px-6 py-3 border-t border-slate-200/70 bg-white/80 backdrop-blur-md overflow-x-auto flex items-center justify-center gap-2"
               onClick={(e) => e.stopPropagation()}
             >
               {albumPhotos.map((photo, idx) => (
@@ -778,8 +778,8 @@ export const GalleryDetailPage: React.FC = () => {
                   onClick={() => setActivePhotoIndex(idx)}
                   className={`relative w-16 h-11 rounded-lg overflow-hidden shrink-0 transition-all ${
                     activePhotoIndex === idx 
-                      ? 'ring-2 ring-amber-400 scale-105 opacity-100' 
-                      : 'opacity-40 hover:opacity-80'
+                      ? 'ring-2 ring-blue-500 scale-105 opacity-100' 
+                      : 'opacity-45 hover:opacity-80'
                   }`}
                 >
                   <img src={photo} alt={`Thumb ${idx + 1}`} className="w-full h-full object-cover" />
