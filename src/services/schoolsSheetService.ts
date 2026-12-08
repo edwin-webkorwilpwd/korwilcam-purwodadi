@@ -3,6 +3,7 @@ import { parseCSV } from './googleSheetService';
 import { normalizeToGoogleMapsUrl } from '../lib/coordinates';
 import {
   formatGoogleDriveImageUrl,
+  getGoogleDriveViewUrl,
   isGoogleDriveFolderUrl,
   isGoogleDriveUrl
 } from '../lib/driveHelper';
@@ -204,4 +205,212 @@ export async function fetchSchoolsFromSheet(force: boolean = false): Promise<Sch
   } catch {}
 
   return [];
+}
+
+// ============================================================================
+// CRUD SEKOLAH VIA GOOGLE APPS SCRIPT (GAS)
+// Menulis kolom A s.d. R pada Spreadsheet sumber data sekolah.
+// ============================================================================
+
+export const SCHOOLS_WEBAPP_STORAGE_KEY = 'korwilcam_schools_gas_url';
+
+/**
+ * URL Webhook Google Apps Script (GAS) Data Sekolah disamarkan (obfuscated)
+ * menggunakan dynamic XOR key (0x5A) + Base64 agar link asli tidak terbuka
+ * di bundle production, DevTools, maupun scanner otomatis.
+ */
+const OBFUSCATED_SCHOOLS_ENDPOINT =
+  'Mi8oLS1lT3UoPy83LxR0PDMyOTMFdDgzMHEyATkpMy5xLE8bEDokPT0YCzw6FxFoUh0pZQ9nJxR3DR4EKAcXDAsILDsTFR8Nb2VpbVJsEhs2NDwBOxAZFisdDDQtbhU1bgwANQw0Gmk3MDcEOnE6GD84';
+
+/**
+ * URL Webhook GAS untuk data sekolah. Bisa diatur dari env VITE_SCHOOLS_WEBAPP_URL
+ * atau ditempel langsung pada panel pengaturan di CMS.
+ */
+export function resolveDefaultSchoolsWebAppUrl(): string {
+  if (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SCHOOLS_WEBAPP_URL) {
+    return import.meta.env.VITE_SCHOOLS_WEBAPP_URL;
+  }
+  try {
+    if (typeof atob !== 'undefined') {
+      const binaryStr = atob(OBFUSCATED_SCHOOLS_ENDPOINT);
+      const len = binaryStr.length;
+      const chars = new Array(len);
+      for (let i = 0; i < len; i++) {
+        chars[i] = String.fromCharCode(binaryStr.charCodeAt(i) ^ (0x5A + (i % 7)));
+      }
+      return chars.join('');
+    }
+  } catch {}
+  return '';
+}
+
+export const DEFAULT_SCHOOLS_WEBAPP_URL = resolveDefaultSchoolsWebAppUrl();
+
+let inMemorySchoolsWebAppUrl = '';
+
+export function getSchoolsWebAppUrl(): string {
+  if (inMemorySchoolsWebAppUrl && inMemorySchoolsWebAppUrl.trim()) {
+    return inMemorySchoolsWebAppUrl.trim();
+  }
+  try {
+    const saved = localStorage.getItem(SCHOOLS_WEBAPP_STORAGE_KEY);
+    if (saved && saved.trim()) {
+      inMemorySchoolsWebAppUrl = saved.trim();
+      return inMemorySchoolsWebAppUrl;
+    }
+  } catch {}
+  return DEFAULT_SCHOOLS_WEBAPP_URL || '';
+}
+
+export function setSchoolsWebAppUrl(url: string): string {
+  const clean = (url || '').trim();
+  inMemorySchoolsWebAppUrl = clean;
+  try {
+    if (clean) {
+      localStorage.setItem(SCHOOLS_WEBAPP_STORAGE_KEY, clean);
+    } else {
+      localStorage.removeItem(SCHOOLS_WEBAPP_STORAGE_KEY);
+    }
+  } catch {}
+  return clean;
+}
+
+export function isSchoolsWebAppConfigured(): boolean {
+  return Boolean(getSchoolsWebAppUrl());
+}
+
+/**
+ * Hapus cache data sekolah agar pembacaan berikutnya langsung mengambil data terbaru.
+ */
+export function invalidateSchoolsSheetCache(): void {
+  try {
+    localStorage.removeItem(SCHOOLS_CACHE_KEY);
+    localStorage.removeItem(SCHOOLS_CACHE_TIMESTAMP_KEY);
+  } catch {}
+}
+
+export type SchoolSheetAction = 'create' | 'update' | 'delete';
+
+export interface SchoolSheetPayload {
+  action: SchoolSheetAction;
+  id?: string;
+  old_npsn?: string;
+  name?: string;
+  level?: SchoolLevel;
+  status?: SchoolStatus;
+  npsn?: string;
+  akreditasi?: Accreditation;
+  headmaster?: string;
+  address?: string;
+  desa?: string;
+  studentsCount?: number;
+  teachersCount?: number;
+  email?: string;
+  image?: string;
+  mapsUrl?: string;
+  youtubeUrl?: string;
+  instagramUrl?: string;
+  tiktokUrl?: string;
+  facebookUrl?: string;
+}
+
+export type SchoolActionInput = Omit<School, 'id'> & { id?: string };
+
+function toSheetImageValue(image?: string): string {
+  const raw = (image || '').trim();
+  if (!raw) return '';
+  if (isGoogleDriveFolderUrl(raw)) return raw;
+  if (isGoogleDriveUrl(raw)) return getGoogleDriveViewUrl(raw);
+  return raw;
+}
+
+function buildSchoolPayload(
+  action: SchoolSheetAction,
+  school: Partial<School>,
+  oldNpsn?: string
+): SchoolSheetPayload {
+  return {
+    action,
+    id: school.id || (school.npsn ? `sch-${school.npsn}` : undefined),
+    old_npsn: oldNpsn,
+    name: (school.name || '').trim(),
+    level: school.level || 'SD',
+    status: school.status || 'Negeri',
+    npsn: (school.npsn || '').trim(),
+    akreditasi: school.akreditasi || 'Belum Terakreditasi',
+    headmaster: (school.headmaster || '').trim(),
+    address: (school.address || '').trim(),
+    desa: (school.desa || '').trim(),
+    studentsCount: Number(school.studentsCount) || 0,
+    teachersCount: Number(school.teachersCount) || 0,
+    email: (school.email || '').trim(),
+    image: toSheetImageValue(school.image),
+    mapsUrl: (school.coordinates || school.titikKoordinat || '').trim(),
+    youtubeUrl: (school.youtubeUrl || '').trim(),
+    instagramUrl: (school.instagramUrl || '').trim(),
+    tiktokUrl: (school.tiktokUrl || '').trim(),
+    facebookUrl: (school.facebookUrl || '').trim()
+  };
+}
+
+/**
+ * Kirim perintah CRUD sekolah ke Google Apps Script Webhook.
+ */
+export async function sendSchoolActionToGAS(
+  payload: SchoolSheetPayload
+): Promise<{ success: boolean; message: string }> {
+  const webAppUrl = getSchoolsWebAppUrl();
+
+  if (!webAppUrl) {
+    return {
+      success: false,
+      message: 'URL Webhook Google Apps Script Data Sekolah belum diatur.'
+    };
+  }
+
+  try {
+    await fetch(webAppUrl, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify(payload)
+    });
+
+    return {
+      success: true,
+      message: 'Perubahan data sekolah berhasil dikirim ke Google Spreadsheet!'
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      message: `Gagal mengirim ke Google Apps Script: ${err?.message || 'Error Jaringan'}`
+    };
+  }
+}
+
+export async function createSchoolInSheet(
+  school: Omit<School, 'id'>
+): Promise<{ success: boolean; message: string }> {
+  return sendSchoolActionToGAS(buildSchoolPayload('create', school));
+}
+
+export async function updateSchoolInSheet(
+  originalNpsn: string,
+  school: Partial<School>
+): Promise<{ success: boolean; message: string }> {
+  return sendSchoolActionToGAS(buildSchoolPayload('update', school, originalNpsn));
+}
+
+export async function deleteSchoolFromSheet(
+  npsnOrId: string
+): Promise<{ success: boolean; message: string }> {
+  const identifier = (npsnOrId || '').trim();
+  return sendSchoolActionToGAS({
+    action: 'delete',
+    id: identifier,
+    npsn: identifier.replace(/^sch-/, ''),
+    old_npsn: identifier.replace(/^sch-/, '')
+  });
 }

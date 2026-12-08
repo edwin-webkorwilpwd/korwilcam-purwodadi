@@ -98,7 +98,14 @@ import {
   getTeachersSheetUrl,
   setTeachersSheetUrl
 } from '../services/teacherSheetService';
-import { fetchSchoolsFromSheet } from '../services/schoolsSheetService';
+import {
+  fetchSchoolsFromSheet,
+  createSchoolInSheet,
+  updateSchoolInSheet,
+  deleteSchoolFromSheet,
+  invalidateSchoolsSheetCache,
+  isSchoolsWebAppConfigured
+} from '../services/schoolsSheetService';
 import {
   fetchSopFromSheet,
   saveSopToSheet,
@@ -404,9 +411,9 @@ interface AppContextType {
   refreshFromSupabase: (force?: boolean) => Promise<boolean>;
 
   // CRUD actions
-  addSchool: (school: Omit<School, 'id'>) => void;
-  updateSchool: (id: string, school: Partial<School>) => void;
-  deleteSchool: (id: string) => void;
+  addSchool: (school: Omit<School, 'id'>) => Promise<void>;
+  updateSchool: (id: string, school: Partial<School>) => Promise<void>;
+  deleteSchool: (id: string) => Promise<void>;
   refreshSchools: (force?: boolean) => Promise<boolean>;
 
   addNews: (newsItem: Omit<NewsArticle, 'id'>) => void;
@@ -4319,7 +4326,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return false;
   };
 
-  // SCHOOLS CRUD (Auto-save to Supabase & local state)
+  // SCHOOLS CRUD (Tersinkron ke Google Spreadsheet via Google Apps Script)
   const addSchool = async (schoolData: Omit<School, 'id'>) => {
     const rawImg = schoolData.image?.trim() || '';
     const formattedImg = isGoogleDriveUrl(rawImg) ? formatGoogleDriveImageUrl(rawImg) : rawImg;
@@ -4330,13 +4337,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     setSchools((prev) => [newSchool, ...prev]);
     setShuffledSchools((prev) => [newSchool, ...prev]);
-    showToast(`Data sekolah ${newSchool.name} ditambahkan lokal (sumber utama Spreadsheet Read-Only).`, 'info');
 
     triggerActivityLog(
       'TAMBAH DATA',
       'Sekolah',
       `Menambahkan data sekolah baru: "${newSchool.name}" (NPSN: ${newSchool.npsn || '-'}, Status: ${newSchool.status || '-'})`
     );
+
+    if (!isSchoolsWebAppConfigured()) {
+      showToast(
+        `Data sekolah ${newSchool.name} ditambahkan lokal. Atur URL Webhook GAS di menu Direktori Sekolah agar tersimpan ke Spreadsheet.`,
+        'info'
+      );
+      return;
+    }
+
+    const result = await createSchoolInSheet(newSchool);
+    if (result.success) {
+      invalidateSchoolsSheetCache();
+      const refreshed = await refreshSchools(true);
+      const confirmed = refreshed && (_inMemorySchoolsCache || []).some(
+        (s) => (s.npsn || '').trim() === (newSchool.npsn || '').trim()
+      );
+      if (confirmed) {
+        showToast(`Data sekolah ${newSchool.name} berhasil disimpan ke Spreadsheet!`, 'success');
+      } else {
+        showToast(
+          `Data sekolah ${newSchool.name} belum terkonfirmasi di Spreadsheet. Periksa kembali URL GAS, izin akses, atau kemungkinan NPSN sudah terdaftar.`,
+          'error'
+        );
+      }
+    } else {
+      showToast(`Data sekolah ${newSchool.name} tersimpan lokal. ${result.message}`, 'error');
+    }
   };
 
   const updateSchool = async (id: string, updatedData: Partial<School>) => {
@@ -4358,7 +4391,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       'Sekolah',
       `Memperbarui data sekolah: "${mergedSchool.name}"`
     );
-    showToast(`Data sekolah ${mergedSchool.name} diperbarui lokal (sumber utama Spreadsheet Read-Only).`, 'info');
+
+    if (!isSchoolsWebAppConfigured()) {
+      showToast(
+        `Data sekolah ${mergedSchool.name} diperbarui lokal. Atur URL Webhook GAS di menu Direktori Sekolah agar tersimpan ke Spreadsheet.`,
+        'info'
+      );
+      return;
+    }
+
+    const originalNpsn = (existingSchool?.npsn || mergedSchool.npsn || '').trim();
+    const result = await updateSchoolInSheet(originalNpsn, mergedSchool);
+    if (result.success) {
+      invalidateSchoolsSheetCache();
+      const refreshed = await refreshSchools(true);
+      const confirmed = refreshed && (_inMemorySchoolsCache || []).some(
+        (s) => (s.npsn || '').trim() === (mergedSchool.npsn || '').trim() && (s.name || '').trim() === (mergedSchool.name || '').trim()
+      );
+      if (confirmed) {
+        showToast(`Data sekolah ${mergedSchool.name} berhasil diperbarui di Spreadsheet!`, 'success');
+      } else {
+        showToast(
+          `Perubahan ${mergedSchool.name} belum terkonfirmasi di Spreadsheet. Periksa URL GAS, izin akses, atau kemungkinan NPSN bentrok.`,
+          'error'
+        );
+      }
+    } else {
+      showToast(`Data sekolah ${mergedSchool.name} diperbarui lokal. ${result.message}`, 'error');
+    }
   };
 
   const deleteSchool = async (id: string) => {
@@ -4372,7 +4432,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       'Sekolah',
       `Menghapus data sekolah: "${targetSchool?.name || id}" (NPSN: ${targetSchool?.npsn || '-'})`
     );
-    showToast('Data sekolah dihapus lokal (sumber utama Spreadsheet Read-Only).', 'info');
+
+    if (!isSchoolsWebAppConfigured()) {
+      showToast(
+        'Data sekolah dihapus lokal. Atur URL Webhook GAS di menu Direktori Sekolah agar terhapus dari Spreadsheet.',
+        'info'
+      );
+      return;
+    }
+
+    const targetNpsn = (targetSchool?.npsn || '').trim();
+    const result = await deleteSchoolFromSheet(targetNpsn || id);
+    if (result.success) {
+      invalidateSchoolsSheetCache();
+      const refreshed = await refreshSchools(true);
+      const confirmed = refreshed && !(_inMemorySchoolsCache || []).some(
+        (s) => targetNpsn ? (s.npsn || '').trim() === targetNpsn : s.id === id
+      );
+      if (confirmed) {
+        showToast(`Data sekolah "${targetSchool?.name || id}" berhasil dihapus dari Spreadsheet!`, 'success');
+      } else {
+        showToast(
+          `Penghapusan "${targetSchool?.name || id}" belum terkonfirmasi di Spreadsheet. Periksa URL GAS dan izin akses.`,
+          'error'
+        );
+      }
+    } else {
+      showToast(`Data sekolah dihapus lokal. ${result.message}`, 'error');
+    }
   };
 
   // NEWS CRUD (Auto-save to Supabase & local state)
