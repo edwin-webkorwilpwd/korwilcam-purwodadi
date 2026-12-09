@@ -2395,6 +2395,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const TAB_ROUTES: Record<string, { path: string; title: string }> = {
     'home': { path: '/beranda', title: 'Korwilcam Purwodadi Grobogan - Layanan Pendidikan Kecamatan Purwodadi' },
     'profile': { path: '/profil', title: 'Profil Instansi - Korwilcam Bidang Pendidikan Purwodadi' },
+    'profile-map': { path: '/profil/peta-persebaran', title: 'Peta Persebaran Sekolah - Korwilcam Purwodadi' },
     'sop-pelayanan': { path: '/sop-pelayanan', title: 'SOP Pelayanan - Korwilcam Purwodadi' },
     'schools': { path: '/sekolah', title: 'Daftar Sekolah SD, TK & KB - Korwilcam Purwodadi' },
     'karyaku': { path: '/karyaku', title: 'Karyaku - Korwilcam Purwodadi' },
@@ -3583,6 +3584,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setActiveTabState('home');
         setSelectedOrganizationSlugState(null);
         document.title = TAB_ROUTES['home'].title;
+      } else if (rawPath.startsWith('/profil/peta-persebaran') || rawPath.startsWith('/profil/peta')) {
+        setActiveTabState('profile-map');
+        setSelectedOrganizationSlugState(null);
+        setSelectedPurnaTugasNipState(null);
+        document.title = TAB_ROUTES['profile-map'].title;
       } else if (rawPath.startsWith('/profil')) {
         setSelectedOrganizationSlugState(null);
         const hash = (typeof window !== 'undefined' ? (window.location.hash || '').toLowerCase() : '');

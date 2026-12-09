@@ -15,6 +15,7 @@ import { HomePage } from './pages/HomePage';
 
 // Lazy loaded secondary & admin pages for optimal performance & tiny initial bundle
 const ProfilePage = React.lazy(() => import('./pages/ProfilePage').then(m => ({ default: m.ProfilePage })));
+const SchoolMapPage = React.lazy(() => import('./pages/SchoolMapPage').then(m => ({ default: m.SchoolMapPage })));
 const SOPPage = React.lazy(() => import('./pages/SOPPage').then(m => ({ default: m.SOPPage })));
 const SchoolsPage = React.lazy(() => import('./pages/SchoolsPage').then(m => ({ default: m.SchoolsPage })));
 const SchoolDetailPage = React.lazy(() => import('./pages/SchoolDetailPage').then(m => ({ default: m.SchoolDetailPage })));
@@ -281,6 +282,7 @@ const MainContent: React.FC = () => {
               ) : !isWebView ? (
                 <>
                   {activeTab === 'profile' && <ProfilePage />}
+                  {activeTab === 'profile-map' && <SchoolMapPage />}
                   {activeTab === 'sop-pelayanan' && <SOPPage />}
                   {activeTab === 'schools' && <SchoolsPage />}
                   {activeTab === 'karyaku-puisi' && <KaryakuPuisiPage />}

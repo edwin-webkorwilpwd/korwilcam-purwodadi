@@ -66,7 +66,7 @@ export const Navbar: React.FC = () => {
   };
 
   const isProfileTabActive =
-    activeTab === 'profile' || activeTab === 'nominatif' || activeTab === 'organization' || activeTab === 'purna-tugas';
+    activeTab === 'profile' || activeTab === 'nominatif' || activeTab === 'organization' || activeTab === 'purna-tugas' || activeTab === 'profile-map';
   const isNewsTabActive = activeTab === 'news' || activeTab === 'achievements';
   const isKaryakuTabActive = activeTab === 'karyaku' || activeTab === 'karyaku-puisi';
   const isServicesTabActive = activeTab === 'downloads' || activeTab.startsWith('service-');
@@ -91,7 +91,7 @@ export const Navbar: React.FC = () => {
   // Buka otomatis submenu yang sedang aktif saat drawer mobile dibuka
   useEffect(() => {
     if (!mobileMenuOpen) return;
-    if (activeTab === 'profile' || activeTab === 'nominatif' || activeTab === 'organization' || activeTab === 'purna-tugas') {
+    if (activeTab === 'profile' || activeTab === 'nominatif' || activeTab === 'organization' || activeTab === 'purna-tugas' || activeTab === 'profile-map') {
       setMobileOpenSection('profile');
     } else if (activeTab === 'karyaku' || activeTab === 'karyaku-puisi') {
       setMobileOpenSection('karyaku');
@@ -156,7 +156,8 @@ export const Navbar: React.FC = () => {
       activeTab === 'profile' ||
       activeTab === 'nominatif' ||
       activeTab === 'organization' ||
-      activeTab === 'purna-tugas'
+      activeTab === 'purna-tugas' ||
+      activeTab === 'profile-map'
     ) return 'profile';
     if (newsDropdownOpen || activeTab === 'news' || activeTab === 'achievements') return 'news';
     if (servicesDropdownOpen || activeTab === 'downloads' || activeTab.startsWith('service-')) return 'services';
@@ -668,6 +669,19 @@ export const Navbar: React.FC = () => {
                           }`}
                         >
                           <span>Purna Tugas</span>
+                        </button>
+                      )}
+
+                      {isItemActive(menuVisibility, 'profile.map') && (
+                        <button
+                          onClick={() => handleNavClick('profile-map', '/profil/peta-persebaran')}
+                          className={`w-full text-left px-3.5 py-2 text-[14px] rounded-lg transition-colors font-semibold whitespace-nowrap cursor-pointer ${
+                            activeTab === 'profile-map'
+                              ? 'bg-blue-50 text-[#1b56ce] font-bold'
+                              : 'text-slate-700 hover:text-[#1b56ce] hover:bg-blue-50/70'
+                          }`}
+                        >
+                          <span>Peta Persebaran</span>
                         </button>
                       )}
                     </div>
@@ -1187,6 +1201,15 @@ export const Navbar: React.FC = () => {
                               className={mobileSubItemClass(activeTab === 'purna-tugas')}
                             >
                               Purna Tugas
+                            </button>
+                          )}
+                          {isItemActive(menuVisibility, 'profile.map') && (
+                            <button
+                              type="button"
+                              onClick={() => handleNavClick('profile-map', '/profil/peta-persebaran')}
+                              className={mobileSubItemClass(activeTab === 'profile-map')}
+                            >
+                              <span>Peta Persebaran</span>
                             </button>
                           )}
                         </div>

@@ -92,6 +92,14 @@ export const NAVIGATION_CONFIG: NavigationItem[] = [
         description: 'Halaman informasi dan data pegawai serta pendidik purna tugas Korwilcam Purwodadi.',
         defaultEnabled: true,
       },
+      {
+        id: 'profile.map',
+        label: 'Peta Persebaran',
+        path: '/profil/peta-persebaran',
+        tab: 'profile-map',
+        description: 'Peta interaktif persebaran lokasi SD, TK, KB, dan PAUD se-Kecamatan Purwodadi.',
+        defaultEnabled: true,
+      },
     ],
   },
   {
@@ -484,6 +492,13 @@ export function checkRouteActive(
   }
 
   // 5. Profil (Sambutan & Visi Misi, Struktur Organisasi)
+  if (activeTab === 'profile-map' || cleanPath.startsWith('/profil/peta-persebaran')) {
+    if (!isItemActive(visibility, 'profile') || !isItemActive(visibility, 'profile.map')) {
+      return { isAvailable: false, itemTitle: 'Peta Persebaran', itemId: 'profile.map' };
+    }
+    return { isAvailable: true };
+  }
+
   if (activeTab === 'profile' || cleanPath.startsWith('/profil')) {
     if (!isItemActive(visibility, 'profile')) {
       return { isAvailable: false, itemTitle: 'Profil Instansi', itemId: 'profile' };
